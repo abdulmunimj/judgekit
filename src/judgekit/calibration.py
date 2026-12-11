@@ -24,6 +24,8 @@ based on calibration-set size.
 ``bootstrap_ci`` is a small helper to compute percentile-bootstrap
 confidence intervals around any aggregate of the scores you pass it (the
 harness passes calibrated scores of the evaluated items).
+``expected_calibration_error`` measures how far probability estimates are
+from observed rates, so you can check a judge before and after calibration.
 
 Math references:
 - Platt (1999), "Probabilistic outputs for support vector machines"
@@ -43,6 +45,7 @@ from collections.abc import Callable
 from typing import Any, NamedTuple
 
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy.optimize import minimize, minimize_scalar
 from sklearn.isotonic import IsotonicRegression
 
@@ -436,3 +439,57 @@ def bootstrap_ci(
     lower = float(np.quantile(resampled, alpha))
     upper = float(np.quantile(resampled, 1.0 - alpha))
     return point, lower, upper
+
+
+def expected_calibration_error(
+    probs: ArrayLike,
+    labels: ArrayLike,
+    *,
+    n_bins: int = 10,
+) -> float:
+    """Expected calibration error (ECE) of probability estimates against labels.
+
+    Splits ``[0, 1]`` into ``n_bins`` equal-width bins (the last bin includes
+    1.0), and averages ``|mean(probs) - mean(labels)|`` over the non-empty
+    bins, weighted by the share of examples in each bin. 0 means the
+    predictions match the observed rates in every bin.
+
+    Use it to check a judge before and after calibration, ideally on
+    held-out labelled items::
+
+        before = expected_calibration_error(raw_scores, labels)
+        after = expected_calibration_error(calibrator.predict(raw_scores), labels)
+
+    Parameters
+    ----------
+    probs : 1-D array of predicted probabilities (raw or calibrated judge
+        scores) in ``[0, 1]``.
+    labels : 1-D array of ground-truth labels in ``[0, 1]``, same length.
+        Binary 0/1 is typical; soft labels (e.g. rater means) are accepted.
+    n_bins : number of equal-width bins. 10 or 15 are the usual choices.
+
+    Reference: Naeini, Cooper & Hauskrecht (2015), "Obtaining Well Calibrated
+    Probabilities Using Bayesian Binning"; Guo et al. (2017).
+    """
+    p = np.asarray(probs, dtype=float)
+    y = np.asarray(labels, dtype=float)
+    if p.ndim != 1 or y.ndim != 1:
+        raise ValueError("probs and labels must be 1-D arrays")
+    if p.shape != y.shape:
+        raise ValueError(f"probs and labels must have the same length, got {p.size} and {y.size}")
+    if p.size == 0:
+        raise ValueError("probs and labels must be non-empty")
+    if not np.all((p >= 0.0) & (p <= 1.0)):  # also rejects NaN
+        raise ValueError("probs must lie in [0, 1] (NaN is not allowed)")
+    if not np.all((y >= 0.0) & (y <= 1.0)):
+        raise ValueError("labels must lie in [0, 1] (NaN is not allowed)")
+    if n_bins < 1:
+        raise ValueError(f"n_bins must be >= 1, got {n_bins}")
+
+    bin_idx = np.minimum((p * n_bins).astype(int), n_bins - 1)
+    counts = np.bincount(bin_idx, minlength=n_bins)
+    prob_sums = np.bincount(bin_idx, weights=p, minlength=n_bins)
+    label_sums = np.bincount(bin_idx, weights=y, minlength=n_bins)
+    nonempty = counts > 0
+    gaps = np.abs(prob_sums[nonempty] - label_sums[nonempty]) / counts[nonempty]
+    return float(np.sum(counts[nonempty] / p.size * gaps))

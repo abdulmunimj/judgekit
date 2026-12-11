@@ -9,6 +9,7 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 - `judgekit.JudgekitError` base exception. `CalibrationStaleError` and `StateFormatError` now inherit from it, so a single `except JudgekitError` catches judgekit-specific failures (argument validation still raises `ValueError`). Both continue to inherit from `RuntimeError` transitively, so existing `except RuntimeError` blocks still work.
 - `judgekit.ConfidenceInterval` NamedTuple. `EvalResult.confidence_interval` and `PairwiseResult.win_rate_a_ci` now return this type, which exposes `.lower` / `.upper` accessors while staying tuple-compatible, so `lo, hi = result.confidence_interval` keeps working.
 - State format `1.1`: `state.json` now records `drift_thresholds`, `calibrator_params`, `harness_class`, `score_range`, `drift_bins`, and a forward-compat `schema_extras` slot. Loading a `1.0` state still works: the new fields default sensibly when missing.
+- `judgekit.expected_calibration_error(probs, labels, *, n_bins=10)`: expected calibration error (ECE) over equal-width bins, so you can measure how well a judge is calibrated before and after fitting a calibrator. Previously judgekit had no way to measure calibration quality and every user had to write their own. Validates shapes and rejects values outside [0, 1], including NaN.
 
 ### Changed
 

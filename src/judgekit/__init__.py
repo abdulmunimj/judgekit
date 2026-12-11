@@ -11,6 +11,7 @@ from judgekit.calibration import (
     PlattCalibrator,
     TemperatureCalibrator,
     bootstrap_ci,
+    expected_calibration_error,
     select_calibrator,
 )
 from judgekit.drift import DriftMonitor, DriftStatus, kl_divergence, ks_test, psi, wasserstein
@@ -56,6 +57,7 @@ __all__ = [
     "TemperatureCalibrator",
     "bootstrap_ci",
     "cohens_kappa",
+    "expected_calibration_error",
     "fleiss_kappa",
     "format_sensitivity",
     "kl_divergence",
