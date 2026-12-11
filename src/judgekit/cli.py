@@ -49,6 +49,20 @@ def _read_jsonl(path: Path) -> Iterator[dict[str, Any]]:
                 raise SystemExit(f"{path}:{line_no}: invalid JSON: {e.msg}") from e
 
 
+def _trace_score(rec: dict[str, Any], path: Path) -> float:
+    """Read a trace record's score, which must be a finite number in [0, 1]."""
+    try:
+        score = float(rec["score"])
+    except (TypeError, ValueError):
+        raise SystemExit(f"{path}: score {rec['score']!r} is not a number") from None
+    if not 0.0 <= score <= 1.0:  # also false for NaN
+        raise SystemExit(
+            f"{path}: score {rec['score']!r} for item {rec['item']!r} is outside [0, 1]. "
+            "Map other scales first, e.g. a 1 to 5 rubric score s becomes (s - 1) / 4."
+        )
+    return score
+
+
 def _version() -> str:
     from judgekit import __version__
     from judgekit.persistence import STATE_FORMAT_VERSION
@@ -90,7 +104,7 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     for rec in _read_jsonl(traces_path):
         if "item" not in rec or "score" not in rec:
             raise SystemExit(f"{traces_path}: every record needs `item` and `score` fields")
-        traces[str(rec["item"])] = float(rec["score"])
+        traces[str(rec["item"])] = _trace_score(rec, traces_path)
 
     gold: dict[str, float] = {}
     for rec in _read_jsonl(gold_path):
@@ -195,7 +209,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     for rec in _read_jsonl(traces_path):
         if "item" not in rec or "score" not in rec:
             raise SystemExit(f"{traces_path}: every record needs `item` and `score` fields")
-        traces[str(rec["item"])] = float(rec["score"])
+        traces[str(rec["item"])] = _trace_score(rec, traces_path)
 
     if len(traces) < 3:
         raise SystemExit("verbosity_bias needs at least 3 records")
