@@ -104,6 +104,7 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 | `judgekit.exceptions` | `JudgekitError`, the base class of `CalibrationStaleError` and `StateFormatError` |
 | `judgekit.ppi` | `ppi_mean`, `ppi_optimal_lambda`, `PPIResult` |
 | `judgekit.pass_rate` | `corrected_pass_rate`, `rogan_gladen`, `CorrectedPassRate`, `JudgeTooWeakError` |
+| `judgekit.selective` | `selective_threshold`, `SelectiveThreshold`, `NoSafeThresholdError` |
 | `judgekit.report` | HTML report (requires `[report]` extra) |
 | `judgekit.cli` | `judgekit` console script |
 
@@ -199,6 +200,37 @@ print(f"sensitivity={result.sensitivity:.2f} specificity={result.specificity:.2f
 ```
 
 Measure sensitivity and specificity on outputs of the system you are scoring. Reusing one calibration set to compare several systems can reverse the comparison when the judge's error rates differ between them (Fiedler 2026, [arXiv:2605.06939](https://arxiv.org/abs/2605.06939)). If you already know the rates, `rogan_gladen(observed, sensitivity, specificity)` gives the point estimate alone. Matches the reference code of Lee et al. to 1e-9. References: Rogan and Gladen (1978); Lang and Reiczigel (2014); Lee et al. (2025), *How to Correctly Report LLM-as-a-Judge Evaluations*, [arXiv:2511.21140](https://arxiv.org/abs/2511.21140).
+
+## Trust or escalate
+
+A judge does not have to decide every item. `selective_threshold` picks a confidence threshold on a human-graded set so that, with probability at least `1 - delta`, the judge agrees with humans at least `target_agreement` of the time on the items it keeps (Jung, Brahman and Choi 2024, *Trust or Escalate*). Items below the threshold go to a human. If no threshold can carry the guarantee, it raises `NoSafeThresholdError` rather than returning one that only looks safe.
+
+```python
+import numpy as np
+from judgekit import selective_threshold
+
+rng = np.random.default_rng(0)
+# 1,000 human-graded items. p is the judge's calibrated P(pass) on each.
+p = rng.beta(0.6, 0.6, 1000)
+human = rng.random(1000) < p
+verdict = p >= 0.5
+confidence = np.maximum(p, 1 - p)
+
+result = selective_threshold(confidence, verdict == human, target_agreement=0.9, delta=0.1)
+print(f"trust the judge when confidence >= {result.threshold:.2f}")
+print(f"it then decides {result.coverage:.0%} of items on its own")
+print(f"agreement on those: {result.empirical_agreement:.3f} "
+      f"(certified >= {result.agreement_lower_bound:.3f})")
+
+new_confidence = np.array([0.97, 0.55, 0.91])
+print(result.trust(new_confidence))  # False -> send to a human
+# trust the judge when confidence >= 0.83
+# it then decides 52% of items on its own
+# agreement on those: 0.940 (certified >= 0.901)
+# [ True False  True]
+```
+
+"Confidence" is any score where higher means more likely right; for a calibrated pass probability `p`, `max(p, 1 - p)` works. The default `method="bonferroni"` tests a fixed 0.01 grid and is valid for any confidence scale and any risk curve. `method="fixed_sequence"` is the paper's exact procedure: more powerful, but it walks down from the strictest threshold and stops at the first failure, so pass a `thresholds` grid whose top value already keeps a few dozen items. Picking the loosest threshold whose observed agreement looks fine is the tempting shortcut; in our simulation it missed the target in about a third of calibration draws. References: Jung, Brahman and Choi (2024), [arXiv:2407.18370](https://arxiv.org/abs/2407.18370); Angelopoulos et al. (2021), *Learn then Test*, [arXiv:2110.01052](https://arxiv.org/abs/2110.01052).
 
 ---
 
