@@ -1,4 +1,4 @@
-"""judgekit — calibrate, monitor, and refuse to ship miscalibrated LLM judges."""
+"""judgekit: calibrate, monitor, and refuse to ship miscalibrated LLM judges."""
 
 from judgekit.agreement import cohens_kappa, fleiss_kappa, krippendorff_alpha
 from judgekit.bias import BiasReport, format_sensitivity, position_bias, verbosity_bias

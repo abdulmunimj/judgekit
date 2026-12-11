@@ -115,7 +115,7 @@ def test_harness_non_strict_returns_drift_status() -> None:
 
     result = harness.evaluate(items)
     assert result.drift.verdict in ("watch", "drifted")
-    # CI is still produced — strict=False does not raise.
+    # CI is still produced, strict=False does not raise.
     assert result.calibrated_scores.shape == (len(items),)
 
 
@@ -165,7 +165,7 @@ def test_harness_default_calibrator_is_isotonic() -> None:
 def test_harness_kwargs_past_calibration_set_are_keyword_only() -> None:
     """``calibrator`` and the threshold knobs must be keyword-only at v1.0.
 
-    This is the frozen contract — callers passing them positionally will
+    This is the frozen contract: callers passing them positionally will
     get a TypeError, so we won't silently shift positional meanings in a
     future minor.
     """
@@ -203,7 +203,7 @@ def test_eval_result_confidence_interval_is_named_tuple() -> None:
     judge = _LinearJudge(noise=0.05, seed=14)
     calset = _build_calibration_set(judge, n=400)
     # strict=False so a small sampling-induced PSI fluctuation can't make
-    # this contract test brittle — we're checking the CI shape, not drift.
+    # this contract test brittle; we're checking the CI shape, not drift.
     harness = JudgeHarness(judge=judge, calibration_set=calset, strict=False).fit()
     eval_rng = np.random.default_rng(15)
     items = []

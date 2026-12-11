@@ -1,6 +1,6 @@
 """Self-contained HTML eval report for a JudgeHarness / EvalResult.
 
-The output is a single ``.html`` file with plotly assets inlined — no CDN
+The output is a single ``.html`` file with plotly assets inlined: no CDN
 dependency. You can drop it in an email, attach it in CI, or open it
 locally with no internet. Components:
 
@@ -35,7 +35,7 @@ _TEMPLATE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>judgekit report — {{ title }}</title>
+<title>judgekit report: {{ title }}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
          margin: 0; padding: 32px; color: #1a1a1a; background: #fafafa; }
@@ -245,11 +245,11 @@ def _render_html(harness: JudgeHarness, result: EvalResult | None, title: str) -
 
     if result is None:
         n = len(harness.calibration_set)
-        point_str = "—"
-        ci_lo_str = "—"
-        ci_hi_str = "—"
+        point_str = "n/a"
+        ci_lo_str = "n/a"
+        ci_hi_str = "n/a"
         verdict = "stable"
-        kl_str = "—"
+        kl_str = "n/a"
         ks_pvalue_str: str | None = None
         wasserstein_str: str | None = None
     else:

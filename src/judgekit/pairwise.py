@@ -1,22 +1,22 @@
 """Pairwise judges: A-vs-B preference comparisons.
 
 Pairwise eval is the dominant paradigm for LLM judges that compare two
-candidate responses against a prompt — Chatbot Arena, MT-Bench, AlpacaEval,
+candidate responses against a prompt: Chatbot Arena, MT-Bench, AlpacaEval,
 and most internal A/B regressions.
 
 This module ships:
 
-- :class:`PairwiseOutcome` — the discrete verdict (A_WINS, B_WINS, TIE).
-- :class:`PairwiseVerdict` — one call result, including optional confidence.
-- :class:`PairwiseJudge` Protocol — any callable ``(a, b) -> PairwiseVerdict``.
-- :class:`PairwiseResult` — aggregated win-rate with bootstrap CI and
+- :class:`PairwiseOutcome`: the discrete verdict (A_WINS, B_WINS, TIE).
+- :class:`PairwiseVerdict`: one call result, including optional confidence.
+- :class:`PairwiseJudge` Protocol: any callable ``(a, b) -> PairwiseVerdict``.
+- :class:`PairwiseResult`: aggregated win-rate with bootstrap CI and
   optional position-bias diagnostic.
-- :class:`PairwiseHarness` — runs a judge over a list of pairs, optionally
+- :class:`PairwiseHarness`: runs a judge over a list of pairs, optionally
   swapping each pair to correct for position bias.
 
 Aggregation uses the standard score: ``win_rate_a = (#A_wins + 0.5 * #ties) /
-n``. With position-bias correction enabled, each pair is judged twice — once
-as (a, b) and once as (b, a) — and the two scores are averaged. The
+n``. With position-bias correction enabled, each pair is judged twice, once
+as (a, b) and once as (b, a), and the two scores are averaged. The
 correction halves the influence of any side-preference bias the judge
 might have.
 """
@@ -44,7 +44,7 @@ class PairwiseOutcome(str, Enum):
 class PairwiseVerdict:
     """One pairwise judge output.
 
-    ``outcome`` is the discrete verdict. ``confidence`` is optional —
+    ``outcome`` is the discrete verdict. ``confidence`` is optional:
     judges that produce a probability for "A is better" should expose
     it here (in ``[0.0, 1.0]``) so downstream calibration / aggregation
     can use it. ``raw`` is an opaque payload for the judge's full output
@@ -70,7 +70,7 @@ class PairwiseResult:
     ``win_rate_a`` is the standard "A is better" score over the batch:
     ``(#A_wins + 0.5 * #ties) / n``.
 
-    With position-bias correction, ``position_bias`` is the swap rate —
+    With position-bias correction, ``position_bias`` is the swap rate:
     the fraction of pairs where the judge's verdict flipped when the
     pair order was reversed. 0.0 = perfectly position-invariant; 1.0 =
     judge always picks whichever item is first.
@@ -87,7 +87,7 @@ class PairwiseResult:
     position_bias: float | None = None
     per_pair_scores: np.ndarray = field(default_factory=lambda: np.asarray([]))
 
-    def __repr__(self) -> str:  # pragma: no cover — repr only
+    def __repr__(self) -> str:  # pragma: no cover, repr only
         lo, hi = self.win_rate_a_ci
         bias_str = (
             f", position_bias={self.position_bias:.3f}" if self.position_bias is not None else ""

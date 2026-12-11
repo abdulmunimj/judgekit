@@ -7,11 +7,11 @@ and any calibrator you fit on it will inherit that noise.
 
 Three classic primitives ship here:
 
-- :func:`cohens_kappa` — two raters, categorical labels. The basic
+- :func:`cohens_kappa`: two raters, categorical labels. The basic
   agreement metric for paired ratings.
-- :func:`fleiss_kappa` — N ≥ 2 raters, multi-category. Same item must
+- :func:`fleiss_kappa`: N ≥ 2 raters, multi-category. Same item must
   be rated by exactly N raters; categories must be discrete.
-- :func:`krippendorff_alpha` — N raters, multi-category, handles
+- :func:`krippendorff_alpha`: N raters, multi-category, handles
   missing values, supports nominal / ordinal / interval / ratio levels.
   The most flexible of the three; the de facto standard in modern eval
   literature.
@@ -99,11 +99,11 @@ def fleiss_kappa(ratings: np.ndarray) -> float:
     if n_raters < 2:
         raise ValueError("Fleiss' kappa requires at least 2 raters per item")
 
-    # P_i — proportion of agreeing pairs per item.
+    # P_i: proportion of agreeing pairs per item.
     p_i = (np.sum(matrix * matrix, axis=1) - n_raters) / (n_raters * (n_raters - 1.0))
     p_bar = float(np.mean(p_i))
 
-    # P_e — expected agreement from category prevalence.
+    # P_e: expected agreement from category prevalence.
     column_marginals = matrix.sum(axis=0) / (m * n_raters)
     p_e = float(np.sum(column_marginals**2))
 

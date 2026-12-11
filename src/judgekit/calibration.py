@@ -203,7 +203,7 @@ class TemperatureCalibrator(Calibrator):
 
     Treats `raw_score` as a probability, converts to logit, divides by a
     learned scalar `T`, and squashes back to probability via sigmoid. Because
-    only `T` is learned, this is the lowest-variance calibrator we ship —
+    only `T` is learned, this is the lowest-variance calibrator we ship:
     great when you have <50 anchors. With `T == 1.0` it is the identity
     transform.
     """

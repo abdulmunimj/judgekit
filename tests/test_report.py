@@ -54,7 +54,7 @@ def test_report_writes_html_file(tmp_path: Path) -> None:
 
 
 def test_report_self_contained_no_cdn(tmp_path: Path) -> None:
-    """The HTML must not pull plotly from a CDN — fully portable.
+    """The HTML must not pull plotly from a CDN, fully portable.
 
     We check for <script src=...> tags pointing to CDNs, not raw string
     matches: plotly's inline bundle happens to contain the string
@@ -121,7 +121,7 @@ def test_report_baseline_only_when_no_result(tmp_path: Path) -> None:
     harness.report(out)
     content = out.read_text(encoding="utf-8")
     # No current-run point estimate yet -> em-dash placeholder.
-    assert "—" in content
+    assert "n/a" in content
 
 
 def test_report_escapes_title_html(tmp_path: Path) -> None:

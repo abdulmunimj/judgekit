@@ -2,18 +2,18 @@
 
 ``judgekit`` is the single entry-point. Subcommands:
 
-- ``judgekit version`` — print library + state-format version info.
-- ``judgekit calibrate --traces FILE --gold FILE --out DIR`` — read raw
+- ``judgekit version``: print library + state-format version info.
+- ``judgekit calibrate --traces FILE --gold FILE --out DIR``: read raw
   judge scores from a JSONL traces file and gold labels from a JSONL
   gold file, fit a harness, save it to a state directory. Useful for
   one-shot calibration without writing Python.
-- ``judgekit report STATE --html PATH`` — load a saved state and emit
+- ``judgekit report STATE --html PATH``: load a saved state and emit
   an HTML report at PATH.
-- ``judgekit audit-verbosity --judge-traces FILE`` — run a verbosity-bias
+- ``judgekit audit-verbosity --judge-traces FILE``: run a verbosity-bias
   audit on a pointwise judge given a JSONL of (item, score) records.
   (Position and format audits require live judge access, so they're not
   exposed via CLI.)
-- ``judgekit audit ...`` — deprecated alias for ``audit-verbosity``.
+- ``judgekit audit ...``: deprecated alias for ``audit-verbosity``.
   Will become the umbrella command in v1.1 once we collect position
   and format-sensitivity into one batch run.
 

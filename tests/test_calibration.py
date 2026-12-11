@@ -215,7 +215,7 @@ def test_histogram_bin_recovers_identity() -> None:
     labels = (rng.uniform(size=n) < raw).astype(float)
     cal = HistogramBinCalibrator(n_bins=10).fit(raw, labels)
     preds = cal.predict(np.linspace(0.05, 0.95, 10))
-    # Predictions should approximately follow raw — bins around 0.1 predict ~0.1.
+    # Predictions should approximately follow raw: bins around 0.1 predict ~0.1.
     for p_in, p_out in zip(np.linspace(0.05, 0.95, 10), preds, strict=True):
         assert abs(p_in - p_out) < 0.15
 

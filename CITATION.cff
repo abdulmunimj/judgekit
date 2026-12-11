@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use judgekit in your research, please cite it as below."
+title: "judgekit: calibrate, monitor, and refuse to ship miscalibrated LLM judges"
+type: software
+authors:
+  - family-names: Jemal
+    given-names: Abdulmunim
+    email: abdulmunimjemal@gmail.com
+repository-code: "https://github.com/abdulmunimjemal/judgekit"
+license: Apache-2.0
+version: 1.0.0rc1
+date-released: "2026-05-19"
+keywords:
+  - llm
+  - evaluation
+  - llm-as-a-judge
+  - calibration
+  - drift
