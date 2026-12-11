@@ -103,6 +103,7 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 | `judgekit.harness` | `JudgeHarness`, `EvalResult`, `CalibrationStaleError` |
 | `judgekit.exceptions` | `JudgekitError`, the base class of `CalibrationStaleError` and `StateFormatError` |
 | `judgekit.ppi` | `ppi_mean`, `ppi_optimal_lambda`, `PPIResult` |
+| `judgekit.pass_rate` | `corrected_pass_rate`, `rogan_gladen`, `CorrectedPassRate`, `JudgeTooWeakError` |
 | `judgekit.report` | HTML report (requires `[report]` extra) |
 | `judgekit.cli` | `judgekit` console script |
 
@@ -169,6 +170,35 @@ print(f"lambda={result.lam:.2f}, worth {result.effective_n_labeled:.0f} human la
 ```
 
 Two rules keep the guarantee honest: pick the items that get human labels at random from the same pool, and never fit a calibrator on the same labelled items you pass to `ppi_mean` (use a separate split, or raw scores). The interval is a normal approximation; in simulation it holds 95% coverage from about 100 labelled items. Matches `ppi_py` 0.2.3 to 1e-9. References: Angelopoulos et al. (2023), *Prediction-powered inference*, Science; Angelopoulos, Duchi and Zrnic (2024), *PPI++*, [arXiv:2311.01453](https://arxiv.org/abs/2311.01453).
+
+### Corrected pass rate for binary judges
+
+A pass/fail judge that passes 55% of outputs does not mean 55% of outputs pass: lenient judges inflate the rate and strict ones deflate it. `corrected_pass_rate` measures the judge's sensitivity and specificity on a human-graded set and inverts them (the Rogan-Gladen estimator from epidemiology). Its interval counts the noise in the calibration set as well as in the scored set, following Lee et al. (2025); intervals that ignore the calibration set are much too narrow, and in our simulations they covered the truth only 45 to 65% of the time. If sensitivity + specificity is at most 1, the judge is no better than chance and the function raises `JudgeTooWeakError` instead of returning a number.
+
+```python
+import numpy as np
+from judgekit import corrected_pass_rate
+
+rng = np.random.default_rng(0)
+# 120 outputs a human graded (1 = pass), with the judge's pass/fail on each.
+labels = (rng.random(120) < 0.5).astype(int)
+# This judge is lenient: it passes 95% of real passes and 25% of real fails.
+verdicts = np.where(labels == 1, rng.random(120) < 0.95, rng.random(120) < 0.25).astype(int)
+# 2,000 outputs only the judge has seen; their true pass rate is 0.40.
+truth = rng.random(2000) < 0.40
+scored = np.where(truth, rng.random(2000) < 0.95, rng.random(2000) < 0.25).astype(int)
+
+result = corrected_pass_rate(labels, verdicts, scored)
+lo, hi = result.confidence_interval
+print(f"judge pass rate:     {result.observed_pass_rate:.3f}")
+print(f"corrected pass rate: {result.point_estimate:.3f}  95% CI [{lo:.3f}, {hi:.3f}]")
+print(f"sensitivity={result.sensitivity:.2f} specificity={result.specificity:.2f}")
+# judge pass rate:     0.549
+# corrected pass rate: 0.467  95% CI [0.350, 0.585]
+# sensitivity=0.89 specificity=0.75
+```
+
+Measure sensitivity and specificity on outputs of the system you are scoring. Reusing one calibration set to compare several systems can reverse the comparison when the judge's error rates differ between them (Fiedler 2026, [arXiv:2605.06939](https://arxiv.org/abs/2605.06939)). If you already know the rates, `rogan_gladen(observed, sensitivity, specificity)` gives the point estimate alone. Matches the reference code of Lee et al. to 1e-9. References: Rogan and Gladen (1978); Lang and Reiczigel (2014); Lee et al. (2025), *How to Correctly Report LLM-as-a-Judge Evaluations*, [arXiv:2511.21140](https://arxiv.org/abs/2511.21140).
 
 ---
 

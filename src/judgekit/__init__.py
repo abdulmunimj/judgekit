@@ -25,6 +25,12 @@ from judgekit.pairwise import (
     PairwiseResult,
     PairwiseVerdict,
 )
+from judgekit.pass_rate import (
+    CorrectedPassRate,
+    JudgeTooWeakError,
+    corrected_pass_rate,
+    rogan_gladen,
+)
 from judgekit.persistence import StateFormatError, StateMetadata, load_harness, load_metadata
 from judgekit.ppi import PPIResult, ppi_mean, ppi_optimal_lambda
 
@@ -37,6 +43,7 @@ __all__ = [
     "CalibrationStaleError",
     "Calibrator",
     "ConfidenceInterval",
+    "CorrectedPassRate",
     "DriftMonitor",
     "DriftStatus",
     "EvalResult",
@@ -45,6 +52,7 @@ __all__ = [
     "Judge",
     "JudgeHarness",
     "JudgeOutput",
+    "JudgeTooWeakError",
     "JudgekitError",
     "LabeledExample",
     "PPIResult",
@@ -59,6 +67,7 @@ __all__ = [
     "TemperatureCalibrator",
     "bootstrap_ci",
     "cohens_kappa",
+    "corrected_pass_rate",
     "expected_calibration_error",
     "fleiss_kappa",
     "format_sensitivity",
@@ -71,6 +80,7 @@ __all__ = [
     "ppi_mean",
     "ppi_optimal_lambda",
     "psi",
+    "rogan_gladen",
     "select_calibrator",
     "verbosity_bias",
     "wasserstein",
