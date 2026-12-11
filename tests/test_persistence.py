@@ -73,7 +73,7 @@ def test_load_returns_fitted_harness(tmp_path: Path) -> None:
     target = tmp_path / "judge.judgekit"
     harness.save(target)
 
-    # Re-attach a fresh judge — same distribution as the original.
+    # Re-attach a fresh judge, same distribution as the original.
     judge = _SeededJudge(noise=0.05, seed=99)
     eval_rng = np.random.default_rng(2)
     eval_items = []
@@ -190,9 +190,9 @@ def test_load_rejects_unknown_format_version(tmp_path: Path) -> None:
     state_file = target / "state.json"
     import json
 
-    raw = json.loads(state_file.read_text())
+    raw = json.loads(state_file.read_text(encoding="utf-8"))
     raw["format_version"] = "99.0"
-    state_file.write_text(json.dumps(raw))
+    state_file.write_text(json.dumps(raw), encoding="utf-8")
 
     with pytest.raises(StateFormatError, match="major version"):
         load_metadata(target)
@@ -223,7 +223,7 @@ def test_restricted_unpickler_refuses_os_system(tmp_path: Path) -> None:
     harness.save(target)
 
     # Build a malicious pickle that pulls in os.system. We don't actually
-    # call it — we just verify the unpickler refuses to even resolve the
+    # call it; we just verify the unpickler refuses to even resolve the
     # reference. We hand-write the GLOBAL opcode (`c<module>\n<name>\n.`)
     # so test setup itself never imports or executes the gadget.
     payload = b"cos\nsystem\n."
@@ -240,7 +240,7 @@ def test_allow_unsafe_pickle_bypasses_restriction(tmp_path: Path) -> None:
     We verify the path is wired up: the same regular pickle that loads fine
     via the restricted path also loads via the unrestricted path. A true
     bypass test (loading a class the restriction would refuse) is intentionally
-    not exercised here — we don't want to make it convenient to forge.
+    not exercised here; we don't want to make it convenient to forge.
     """
     harness = _make_harness()
     target = tmp_path / "judge.judgekit"
@@ -258,7 +258,7 @@ def test_state_schema_v1_1_fields_round_trip(tmp_path: Path) -> None:
     harness = _make_harness()
     target = tmp_path / "v11.judgekit"
     harness.save(target)
-    raw = _json.loads((target / "state.json").read_text())
+    raw = _json.loads((target / "state.json").read_text(encoding="utf-8"))
 
     assert raw["format_version"].startswith("1.")
     assert "drift_thresholds" in raw
@@ -288,7 +288,7 @@ def test_load_handles_legacy_1_0_state(tmp_path: Path) -> None:
     target = tmp_path / "legacy.judgekit"
     harness.save(target)
 
-    raw = _json.loads((target / "state.json").read_text())
+    raw = _json.loads((target / "state.json").read_text(encoding="utf-8"))
     # Strip the v1.1 additions and downgrade the version marker.
     for k in (
         "drift_thresholds",
@@ -300,7 +300,7 @@ def test_load_handles_legacy_1_0_state(tmp_path: Path) -> None:
     ):
         raw.pop(k, None)
     raw["format_version"] = "1.0"
-    (target / "state.json").write_text(_json.dumps(raw))
+    (target / "state.json").write_text(_json.dumps(raw), encoding="utf-8")
 
     judge = _SeededJudge(seed=42)
     loaded = JudgeHarness.load(target, judge=judge)
@@ -392,7 +392,13 @@ def test_restricted_unpickler_refuses_functions_from_allowed_packages() -> None:
 
     from sklearn.utils import _testing
 
-    runner = _testing.assert_run_python_script_without_output
+    # Named assert_run_python_script before scikit-learn 1.5.
+    runner = getattr(
+        _testing,
+        "assert_run_python_script_without_output",
+        getattr(_testing, "assert_run_python_script", None),
+    )
+    assert runner is not None
     payload = pickle.dumps(_Reduce(runner, ("print('x')",)), protocol=4)
     with pytest.raises(StateFormatError, match="sklearn"):
         _restricted_load(payload)

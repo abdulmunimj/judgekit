@@ -46,7 +46,7 @@ def test_report_writes_html_file(tmp_path: Path) -> None:
     out = tmp_path / "report.html"
     harness.report(out, title="Test eval")
     assert out.is_file()
-    content = out.read_text()
+    content = out.read_text(encoding="utf-8")
     assert "<!doctype html>" in content.lower()
     assert "Test eval" in content
     # Plotly was inlined (we asked for include_plotlyjs="inline").
@@ -65,7 +65,7 @@ def test_report_self_contained_no_cdn(tmp_path: Path) -> None:
     harness = _make_fitted_harness()
     out = tmp_path / "report.html"
     harness.report(out)
-    content = out.read_text()
+    content = out.read_text(encoding="utf-8")
     cdn_script_srcs = re.findall(
         r'<script[^>]+src=["\']([^"\']*(cdn\.plot\.ly|cdnjs\.cloudflare\.com)[^"\']*)["\']',
         content,
@@ -87,7 +87,7 @@ def test_report_with_eval_result_shows_current_run(tmp_path: Path) -> None:
     result = harness.evaluate(eval_items, rng=eval_rng)
     out = tmp_path / "report.html"
     harness.report(out, result=result, title="With current run")
-    content = out.read_text()
+    content = out.read_text(encoding="utf-8")
     assert "With current run" in content
     # Point estimate string should appear in the meta block.
     expected = f"{result.point_estimate:.4f}"
@@ -119,7 +119,7 @@ def test_report_baseline_only_when_no_result(tmp_path: Path) -> None:
     harness = _make_fitted_harness()
     out = tmp_path / "baseline.html"
     harness.report(out)
-    content = out.read_text()
+    content = out.read_text(encoding="utf-8")
     # No current-run point estimate yet -> em-dash placeholder.
     assert "—" in content
 
@@ -131,7 +131,7 @@ def test_report_escapes_title_html(tmp_path: Path) -> None:
     harness = _make_fitted_harness()
     out = tmp_path / "xss.html"
     harness.report(out, title="<script>alert('xss')</script>")
-    content = out.read_text()
+    content = out.read_text(encoding="utf-8")
     # The raw script tag must be HTML-escaped in the title field.
     assert "<script>alert('xss')</script>" not in content
     # Escaped form should be present somewhere (in the <title> or <h1>).
@@ -180,7 +180,7 @@ def test_report_from_state_without_labels_omits_reliability_diagram(tmp_path: Pa
     harness.save(tmp_path / "state")
     (tmp_path / "state" / "calibration_labels.npy").unlink()
     loaded = JudgeHarness.load(tmp_path / "state", judge=_SeededJudge())
-    content = loaded.report(tmp_path / "r.html").read_text()
+    content = loaded.report(tmp_path / "r.html").read_text(encoding="utf-8")
     assert "Reliability diagram unavailable" in content
-    with_labels = harness.report(tmp_path / "full.html").read_text()
+    with_labels = harness.report(tmp_path / "full.html").read_text(encoding="utf-8")
     assert "Reliability diagram unavailable" not in with_labels

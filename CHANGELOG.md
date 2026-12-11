@@ -14,6 +14,13 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 - **API freeze (breaking, intentional, v1.0-only window).** Every argument past the second positional one on the four public constructors / helpers is now keyword-only: `JudgeHarness(judge, calibration_set, *, calibrator=..., confidence=..., psi_warn=..., psi_fail=..., strict=...)`, `DriftMonitor(reference_scores, *, bins=..., psi_warn=..., psi_fail=..., method=..., ks_p_threshold=..., wasserstein_threshold=...)`, `PairwiseHarness(judge, *, confidence=...)`, and `bootstrap_ci(scores, statistic=..., *, n_resamples=..., confidence=..., rng=...)`. This freezes the call shape for v1.x so we can add parameters later without shifting positional meanings.
 
+### Infrastructure
+
+- CI: every action pinned to a full commit SHA with least-privilege `permissions`, `persist-credentials: false` on checkouts, and `zizmor`-clean workflows. The test matrix adds Python 3.14 and Windows (Python 3.13), plus a job that installs the oldest dependency versions `pyproject.toml` allows (numpy 1.26, scipy 1.11, scikit-learn 1.4). Coverage is summarised on each run. Warnings are errors in the test suite.
+- The release workflow builds, checks (`twine check --strict`, LICENSE and `py.typed` present) and install-tests the wheel on every pull request as a dry run; it publishes with PyPI Trusted Publishing and creates the GitHub release only on a pushed `v*.*.*` tag that matches `__version__`.
+- Dependabot for GitHub Actions and pip (monthly, grouped, 7-day cooldown).
+- Packaging: PEP 639 license metadata (`license = "Apache-2.0"`, `license-files`), development tools moved to a PEP 735 `dev` dependency group (`pip install -e . --group dev` or `uv sync`; the `dev` extra is gone), stricter pytest and mypy settings, Python 3.14 classifier.
+
 ### Fixed
 
 - `judgekit report` and `JudgeHarness.report()` on a harness loaded from disk drew the reliability diagram from placeholder labels (all 0.5), a flat and fictitious curve. `save()` now also writes `calibration_labels.npy` (part of state format 1.1) and `load()` restores the labels. States saved without it still load; their report says the diagram is unavailable instead of plotting placeholders.

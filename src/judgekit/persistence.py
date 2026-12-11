@@ -218,7 +218,7 @@ class StateFormatError(JudgekitError):
 def _atomic_write_text(path: Path, content: str) -> None:
     """Write `content` to `path` via a temp file + rename (crash-safe)."""
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(content)
+    tmp.write_text(content, encoding="utf-8")
     tmp.replace(path)
 
 
@@ -309,7 +309,7 @@ def save_harness(harness: JudgeHarness, path: str | Path) -> None:
 def load_metadata(path: str | Path) -> StateMetadata:
     """Read state metadata without unpickling the calibrator."""
     source = Path(path)
-    raw_text = (source / "state.json").read_text()
+    raw_text = (source / "state.json").read_text(encoding="utf-8")
     raw: dict[str, Any] = json.loads(raw_text)
     _check_format_version(raw.get("format_version", ""))
     score_range_raw = raw.get("score_range", [0.0, 1.0])
