@@ -216,3 +216,19 @@ def test_cli_no_args_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
 def test_cli_invalid_subcommand(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         main(["nonexistent"])
+
+
+@pytest.mark.parametrize("verb", ["calibrate", "audit-verbosity"])
+def test_cli_rejects_scores_outside_unit_interval(tmp_path: Path, verb: str) -> None:
+    """A 1 to 5 rubric score used to be accepted and made drift checks blind."""
+    traces = tmp_path / "traces.jsonl"
+    _write_traces_jsonl(traces, [(f"i{k}", float(1 + k % 5)) for k in range(40)])
+    gold = tmp_path / "gold.jsonl"
+    _write_gold_jsonl(gold, [(f"i{k}", float(k % 2)) for k in range(40)])
+    if verb == "calibrate":
+        argv = ["calibrate", "--traces", str(traces), "--gold", str(gold)]
+        argv += ["--out", str(tmp_path / "s")]
+    else:
+        argv = ["audit-verbosity", "--judge-traces", str(traces)]
+    with pytest.raises(SystemExit, match=r"\[0, 1\]"):
+        main(argv)

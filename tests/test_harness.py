@@ -220,3 +220,51 @@ def test_eval_result_confidence_interval_is_named_tuple() -> None:
     lo, hi = ci
     assert (lo, hi) == (ci.lower, ci.upper)
     assert isinstance(ci, tuple)
+
+
+# ---------- judge scores outside [0, 1] ----------
+
+
+class _RubricJudge:
+    """Judge that returns a 1 to 5 rubric score as-is, against the contract."""
+
+    def __init__(self, offset: float = 0.0) -> None:
+        self.offset = offset
+
+    def __call__(self, item: str) -> JudgeOutput:
+        return JudgeOutput(score=1.0 + (sum(map(ord, item)) % 5) + self.offset)
+
+
+def _rubric_calibration_set(n: int = 60) -> CalibrationSet:
+    return CalibrationSet(
+        examples=[LabeledExample(item=f"cal-{i}", label=float(i % 2)) for i in range(n)]
+    )
+
+
+def test_fit_rejects_scores_outside_unit_interval() -> None:
+    """A 1 to 5 score used to fit silently; the drift histogram only covers
+    [0, 1], so every later batch looked identical to the reference."""
+    harness = JudgeHarness(_RubricJudge(), _rubric_calibration_set())
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        harness.fit()
+
+
+def test_evaluate_rejects_scores_outside_unit_interval() -> None:
+    judge = _LinearJudge(seed=1)
+    harness = JudgeHarness(judge, _build_calibration_set(judge, n=100)).fit()
+
+    def shifted(item: str) -> JudgeOutput:
+        return JudgeOutput(score=judge(item).score + 10.0)
+
+    harness.judge = shifted
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        harness.evaluate([f"cal-{i}" for i in range(100)])
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -0.01])
+def test_evaluate_rejects_non_finite_or_negative_scores(bad: float) -> None:
+    judge = _LinearJudge(seed=2)
+    harness = JudgeHarness(judge, _build_calibration_set(judge, n=100)).fit()
+    harness.judge = lambda item: JudgeOutput(score=bad)
+    with pytest.raises(ValueError):
+        harness.evaluate(["a", "b"])

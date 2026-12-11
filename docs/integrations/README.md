@@ -95,7 +95,7 @@ jobs:
 
 ## Things that apply to every tool
 
-- **Scores must be in [0, 1].** judgekit does not check this today. A 1 to 5 rubric score passed in as-is breaks the drift check, because the drift histogram only covers [0, 1]. Map first, for example `(score - 1) / 4`.
+- **Scores must be in [0, 1].** `JudgeHarness` and the CLI reject anything else with a `ValueError` (the CLI exits with a message), because the drift histogram only covers [0, 1]. Map other scales first, for example a 1 to 5 rubric score becomes `(score - 1) / 4`.
 - **Pass/fail judges are a weak input.** A judge that only emits 0 or 1 gives the calibrator two points to work with. Prefer the tool's continuous score (G-Eval's score, a 0 to 1 rubric, label probabilities) and keep the pass threshold for later.
 - **Use a stable item id.** Test-case name, sample id, trace id, dataset example id: anything that is the same in the judge export and in the human labels. `judgekit calibrate` drops items that appear in only one file and prints a warning.
 - **Label enough items.** The drift check compares 10-bin score histograms. With fewer than about 100 items on each side, two samples from the same judge can differ by PSI 0.25 by chance and trip strict mode. The fixtures here are built to share one histogram so they stay small; for real gates, label 150 to 300 items and score batches of similar size.

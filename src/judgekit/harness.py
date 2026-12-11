@@ -53,6 +53,26 @@ class CalibrationStaleError(JudgekitError):
         )
 
 
+def _judge_scores(scores: list[float]) -> np.ndarray:
+    """Return judge scores as an array, rejecting values outside [0, 1].
+
+    ``JudgeOutput.score`` is documented as a score in [0, 1]. The drift
+    histogram only covers that range, so a 1 to 5 rubric score passed in
+    as-is would make every batch look like the reference and the drift
+    check would never fire.
+    """
+    raw = np.asarray(scores, dtype=float)
+    bad = ~np.isfinite(raw) | (raw < 0.0) | (raw > 1.0)
+    if bad.any():
+        first = float(raw[bad][0])
+        raise ValueError(
+            f"judge scores must be finite and in [0, 1]; {int(bad.sum())} of {raw.size} "
+            f"are not (first: {first!r}). Map other scales first, e.g. a 1 to 5 "
+            "rubric score s becomes (s - 1) / 4."
+        )
+    return raw
+
+
 @dataclass
 class EvalResult:
     """One harness.evaluate() output."""
@@ -115,10 +135,7 @@ class JudgeHarness:
     def fit(self) -> JudgeHarness:
         """Run the judge on the calibration set and fit calibrator + drift baseline."""
         labels = np.asarray(self.calibration_set.labels(), dtype=float)
-        raw = np.asarray(
-            [self.judge(item).score for item in self.calibration_set.items()],
-            dtype=float,
-        )
+        raw = _judge_scores([self.judge(item).score for item in self.calibration_set.items()])
         self.calibrator.fit(raw, labels)
         self._drift_monitor = DriftMonitor(
             reference_scores=raw,
@@ -147,7 +164,7 @@ class JudgeHarness:
         if not items:
             raise ValueError("items must be non-empty")
 
-        raw = np.asarray([self.judge(item).score for item in items], dtype=float)
+        raw = _judge_scores([self.judge(item).score for item in items])
         drift = self._drift_monitor.check(raw)
         if self.strict and drift.is_drifted:
             raise CalibrationStaleError(drift)
