@@ -36,7 +36,7 @@ dependencies = [
 
 [project.optional-dependencies]
 report = [
-  "plotly>=5.20,<7",
+  "plotly>=5.20,<8",
   "jinja2>=3.1,<4",
 ]
 all = [
@@ -56,7 +56,7 @@ dev = [
   "statsmodels>=0.14",
   "krippendorff>=0.6",
   # Test the [report] extra.
-  "plotly>=5.20,<7",
+  "plotly>=5.20,<8",
   "jinja2>=3.1,<4",
   # Build/publish tooling.
   "build>=1.2",
