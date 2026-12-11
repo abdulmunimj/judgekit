@@ -94,7 +94,7 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 | Module | What's in it |
 |---|---|
 | `judgekit.judge` | `Judge` protocol, `JudgeOutput`, `LabeledExample`, `CalibrationSet` |
-| `judgekit.calibration` | `Calibrator` ABC + `PlattCalibrator`, `IsotonicCalibrator`, `TemperatureCalibrator`, `BetaCalibrator`, `HistogramBinCalibrator`, `select_calibrator`, `bootstrap_ci`, `ConfidenceInterval` |
+| `judgekit.calibration` | `Calibrator` ABC + `PlattCalibrator`, `IsotonicCalibrator`, `TemperatureCalibrator`, `BetaCalibrator`, `HistogramBinCalibrator`, `select_calibrator`, `bootstrap_ci`, `ConfidenceInterval`, `expected_calibration_error` |
 | `judgekit.drift` | `DriftMonitor`, `DriftStatus`, `kl_divergence`, `psi`, `ks_test`, `wasserstein` |
 | `judgekit.agreement` | `cohens_kappa`, `fleiss_kappa`, `krippendorff_alpha` |
 | `judgekit.pairwise` | `PairwiseJudge` protocol, `PairwiseVerdict`, `PairwiseOutcome`, `PairwiseHarness`, `PairwiseResult` |
