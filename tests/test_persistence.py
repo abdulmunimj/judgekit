@@ -190,9 +190,9 @@ def test_load_rejects_unknown_format_version(tmp_path: Path) -> None:
     state_file = target / "state.json"
     import json
 
-    raw = json.loads(state_file.read_text())
+    raw = json.loads(state_file.read_text(encoding="utf-8"))
     raw["format_version"] = "99.0"
-    state_file.write_text(json.dumps(raw))
+    state_file.write_text(json.dumps(raw), encoding="utf-8")
 
     with pytest.raises(StateFormatError, match="major version"):
         load_metadata(target)
@@ -258,7 +258,7 @@ def test_state_schema_v1_1_fields_round_trip(tmp_path: Path) -> None:
     harness = _make_harness()
     target = tmp_path / "v11.judgekit"
     harness.save(target)
-    raw = _json.loads((target / "state.json").read_text())
+    raw = _json.loads((target / "state.json").read_text(encoding="utf-8"))
 
     assert raw["format_version"].startswith("1.")
     assert "drift_thresholds" in raw
@@ -288,7 +288,7 @@ def test_load_handles_legacy_1_0_state(tmp_path: Path) -> None:
     target = tmp_path / "legacy.judgekit"
     harness.save(target)
 
-    raw = _json.loads((target / "state.json").read_text())
+    raw = _json.loads((target / "state.json").read_text(encoding="utf-8"))
     # Strip the v1.1 additions and downgrade the version marker.
     for k in (
         "drift_thresholds",
@@ -300,7 +300,7 @@ def test_load_handles_legacy_1_0_state(tmp_path: Path) -> None:
     ):
         raw.pop(k, None)
     raw["format_version"] = "1.0"
-    (target / "state.json").write_text(_json.dumps(raw))
+    (target / "state.json").write_text(_json.dumps(raw), encoding="utf-8")
 
     judge = _SeededJudge(seed=42)
     loaded = JudgeHarness.load(target, judge=judge)

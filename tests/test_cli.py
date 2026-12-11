@@ -71,7 +71,7 @@ def test_cli_calibrate_picks_auto_calibrator_for_small_set(tmp_path: Path) -> No
     out = tmp_path / "judge.judgekit"
     code = main(["calibrate", "--traces", str(traces), "--gold", str(gold), "--out", str(out)])
     assert code == 0
-    meta = json.loads((out / "state.json").read_text())
+    meta = json.loads((out / "state.json").read_text(encoding="utf-8"))
     # Auto picks Temperature for <50 anchors.
     assert meta["calibrator_class"] == "TemperatureCalibrator"
 
@@ -93,7 +93,7 @@ def test_cli_calibrate_explicit_calibrator(tmp_path: Path) -> None:
         ]
     )
     assert code == 0
-    meta = json.loads((out / "state.json").read_text())
+    meta = json.loads((out / "state.json").read_text(encoding="utf-8"))
     assert meta["calibrator_class"] == "PlattCalibrator"
 
 
@@ -106,7 +106,7 @@ def test_cli_calibrate_rejects_too_few_matched(tmp_path: Path) -> None:
 
 def test_cli_calibrate_rejects_bad_jsonl_fields(tmp_path: Path) -> None:
     traces = tmp_path / "bad.jsonl"
-    traces.write_text(json.dumps({"item": "x", "wrong_field": 0.5}) + "\n")
+    traces.write_text(json.dumps({"item": "x", "wrong_field": 0.5}) + "\n", encoding="utf-8")
     gold = tmp_path / "gold.jsonl"
     _write_gold_jsonl(gold, [("x", 1.0)])
     with pytest.raises(SystemExit, match="score"):
@@ -134,7 +134,7 @@ def test_cli_report_renders_html(tmp_path: Path) -> None:
     code = main(["report", str(state), "--html", str(html)])
     assert code == 0
     assert html.is_file()
-    assert "<!doctype html>" in html.read_text().lower()
+    assert "<!doctype html>" in html.read_text(encoding="utf-8").lower()
 
 
 def test_cli_report_custom_title(tmp_path: Path) -> None:
@@ -143,7 +143,7 @@ def test_cli_report_custom_title(tmp_path: Path) -> None:
     main(["calibrate", "--traces", str(traces), "--gold", str(gold), "--out", str(state)])
     html = tmp_path / "report.html"
     main(["report", str(state), "--html", str(html), "--title", "Run #42"])
-    assert "Run #42" in html.read_text()
+    assert "Run #42" in html.read_text(encoding="utf-8")
 
 
 # ---------- audit ----------
