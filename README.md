@@ -89,6 +89,12 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 
 ---
 
+## Real-world example
+
+[`examples/mt_bench_calibration`](examples/mt_bench_calibration/) runs the whole loop on real data, with no API key: GPT-4's recorded MT-Bench judgments against 1,763 human expert votes. It measures the raw judge's calibration error, calibrates on half the questions (held-out ECE 0.107 to 0.044), then switches the judge prompt from single-answer grading to pairwise comparison and shows `DriftMonitor` flagging it and strict-mode `evaluate()` refusing with `CalibrationStaleError`.
+
+---
+
 ## API surface
 
 | Module | What's in it |
