@@ -14,6 +14,9 @@ updates:
 
   - package-ecosystem: pip
     directory: /
+    # judgekit is a library: only widen a range when a new release falls
+    # outside it, never raise the minimum versions users can install.
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: monthly
     cooldown:

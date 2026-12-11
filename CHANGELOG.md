@@ -20,6 +20,7 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 ### Infrastructure
 
+- The `[report]` extra now allows plotly 7 (`plotly>=5.20,<8`); the report tests pass on plotly 7.2. Dependabot only widens dependency ranges when a new release falls outside them and never raises the minimum versions.
 - CI: every action pinned to a full commit SHA with least-privilege `permissions`, `persist-credentials: false` on checkouts, and `zizmor`-clean workflows. The test matrix adds Python 3.14 and Windows (Python 3.13), plus a job that installs the oldest dependency versions `pyproject.toml` allows (numpy 1.26, scipy 1.11, scikit-learn 1.4). Coverage is summarised on each run. Warnings are errors in the test suite.
 - The release workflow builds, checks (`twine check --strict`, LICENSE and `py.typed` present) and install-tests the wheel on every pull request as a dry run; it publishes with PyPI Trusted Publishing and creates the GitHub release only on a pushed `v*.*.*` tag that matches `__version__`.
 - Dependabot for GitHub Actions and pip (monthly, grouped, 7-day cooldown), a `pre-commit` config (ruff, workflow schema checks, basic file hygiene), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and `CITATION.cff`.
