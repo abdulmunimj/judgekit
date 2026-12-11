@@ -4,6 +4,16 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 ## [Unreleased]
 
+### Added
+
+- `judgekit.JudgekitError` base exception. `CalibrationStaleError` and `StateFormatError` now inherit from it, so a single `except JudgekitError` catches judgekit-specific failures (argument validation still raises `ValueError`). Both continue to inherit from `RuntimeError` transitively, so existing `except RuntimeError` blocks still work.
+- `judgekit.ConfidenceInterval` NamedTuple. `EvalResult.confidence_interval` and `PairwiseResult.win_rate_a_ci` now return this type, which exposes `.lower` / `.upper` accessors while staying tuple-compatible, so `lo, hi = result.confidence_interval` keeps working.
+- State format `1.1`: `state.json` now records `drift_thresholds`, `calibrator_params`, `harness_class`, `score_range`, `drift_bins`, and a forward-compat `schema_extras` slot. Loading a `1.0` state still works: the new fields default sensibly when missing.
+
+### Changed
+
+- **API freeze (breaking, intentional, v1.0-only window).** Every argument past the second positional one on the four public constructors / helpers is now keyword-only: `JudgeHarness(judge, calibration_set, *, calibrator=..., confidence=..., psi_warn=..., psi_fail=..., strict=...)`, `DriftMonitor(reference_scores, *, bins=..., psi_warn=..., psi_fail=..., method=..., ks_p_threshold=..., wasserstein_threshold=...)`, `PairwiseHarness(judge, *, confidence=...)`, and `bootstrap_ci(scores, statistic=..., *, n_resamples=..., confidence=..., rng=...)`. This freezes the call shape for v1.x so we can add parameters later without shifting positional meanings.
+
 ### Fixed
 
 - README install instructions now install from GitHub. The PyPI name `judgekit` belongs to an unrelated project, so `pip install judgekit` installed someone else's package. The release workflow now refuses to build a release under that name.
