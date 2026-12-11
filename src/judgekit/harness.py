@@ -104,6 +104,8 @@ class JudgeHarness:
         self.strict = strict
         self._drift_monitor: DriftMonitor | None = None
         self._calibration_raw: np.ndarray | None = None
+        # False only for harnesses loaded from a state saved without labels.
+        self._calibration_labels_known: bool = True
         self._fitted: bool = False
 
     @property
