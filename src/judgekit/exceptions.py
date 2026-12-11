@@ -12,11 +12,13 @@ The class hierarchy is:
     RuntimeError
     └── JudgekitError              # catch-all
         ├── CalibrationStaleError  # raised by JudgeHarness when drift >= fail
-        └── StateFormatError       # raised by load_harness on bad/old state
+        ├── StateFormatError       # raised by load_harness on bad/old state
+        └── JudgeTooWeakError      # raised by corrected_pass_rate when J <= 0
 
 ``CalibrationStaleError`` and ``StateFormatError`` remain re-exported
 from :mod:`judgekit.harness` and :mod:`judgekit.persistence` respectively
-for backwards-compatible imports.
+for backwards-compatible imports. ``JudgeTooWeakError`` lives in
+:mod:`judgekit.pass_rate`.
 """
 
 from __future__ import annotations
