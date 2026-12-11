@@ -110,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/judgekit
+      url: https://pypi.org/p/judgekit-llm
     permissions:
       id-token: write # Trusted Publishing; also signs PEP 740 attestations
     steps:

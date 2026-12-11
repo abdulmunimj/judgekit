@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "judgekit"
+name = "judgekit-llm"
 dynamic = ["version"]
 description = "Calibrate, monitor, and refuse to ship miscalibrated LLM judges."
 readme = "README.md"
@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Abdulmunim Jundurahman", email = "abdulmunimjemal@gmail.com" }]
 keywords = ["llm", "evals", "judge", "calibration", "drift", "ai-engineering"]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
   "Operating System :: OS Independent",
@@ -40,7 +40,7 @@ report = [
   "jinja2>=3.1,<4",
 ]
 all = [
-  "judgekit[report]",
+  "judgekit-llm[report]",
 ]
 
 [dependency-groups]

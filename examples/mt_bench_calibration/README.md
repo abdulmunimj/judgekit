@@ -22,7 +22,7 @@ What it shows, with printed numbers:
 
 ## Run it
 
-From the repository root, with judgekit installed (`pip install judgekit`, or
+From the repository root, with judgekit installed (`pip install judgekit-llm`, or
 `pip install -e .` in a checkout):
 
 ```bash

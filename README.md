@@ -1,5 +1,6 @@
 # judgekit
 
+[![PyPI](https://img.shields.io/pypi/v/judgekit-llm)](https://pypi.org/project/judgekit-llm/)
 [![CI](https://github.com/abdulmunimjemal/judgekit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdulmunimjemal/judgekit/actions/workflows/ci.yml)
 [![Python 3.10 to 3.14](https://img.shields.io/badge/python-3.10%20to%203.14-blue)](pyproject.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -24,24 +25,20 @@ When drift exceeds the configured threshold, `JudgeHarness.evaluate()` **raises*
 
 ## Install
 
-judgekit is not on PyPI yet. The PyPI project called `judgekit` is an unrelated package, so `pip install judgekit` installs something else. Install from GitHub instead:
-
 ```bash
-pip install "judgekit @ git+https://github.com/abdulmunimjemal/judgekit.git"
+pip install judgekit-llm
 ```
+
+The distribution is called `judgekit-llm`; the import is `import judgekit`. The PyPI project named `judgekit` is a different, unrelated package.
 
 Python 3.10 to 3.14. Dependencies: `numpy`, `scipy`, `scikit-learn`.
 
 Optional extras:
 
 ```bash
-# HTML eval reports (plotly + jinja2)
-pip install "judgekit[report] @ git+https://github.com/abdulmunimjemal/judgekit.git"
-# everything optional
-pip install "judgekit[all] @ git+https://github.com/abdulmunimjemal/judgekit.git"
+pip install "judgekit-llm[report]"   # HTML eval reports (plotly + jinja2)
+pip install "judgekit-llm[all]"      # everything optional
 ```
-
-Pin a commit or tag for reproducible installs, e.g. `...judgekit.git@<commit-sha>`.
 
 ---
 
@@ -278,4 +275,4 @@ Apache-2.0.
 
 ## Status
 
-`1.0.0rc1`, a release candidate for 1.0. The public API is frozen for v1.x as described in [CHANGELOG.md](CHANGELOG.md). Issues, PRs, and design pushback welcome.
+`1.0.0`. The public API is stable for v1.x as described in [CHANGELOG.md](CHANGELOG.md): additions are allowed, removals or renames wait for 2.0. Issues, PRs, and design pushback welcome.

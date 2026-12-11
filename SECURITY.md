@@ -19,8 +19,7 @@ issue for vulnerability reports.
 
 ## Supported versions
 
-Security fixes go into the latest release only. Before 1.0.0, that means
-the `main` branch.
+Security fixes go into the latest 1.x release only.
 
 We aim to respond within **7 days** and ship a fix or mitigation within
 **30 days** for confirmed vulnerabilities, faster for criticals.

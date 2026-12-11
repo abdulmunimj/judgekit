@@ -35,7 +35,7 @@ from judgekit.persistence import StateFormatError, StateMetadata, load_harness, 
 from judgekit.ppi import PPIResult, ppi_mean, ppi_optimal_lambda
 from judgekit.selective import NoSafeThresholdError, SelectiveThreshold, selective_threshold
 
-__version__ = "1.0.0rc1"
+__version__ = "1.0.0"
 
 __all__ = [
     "BetaCalibrator",
