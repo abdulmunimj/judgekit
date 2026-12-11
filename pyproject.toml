@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,20 +8,21 @@ dynamic = ["version"]
 description = "Calibrate, monitor, and refuse to ship miscalibrated LLM judges."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Abdulmunim Jemal", email = "abdulmunimjemal@gmail.com" }]
 keywords = ["llm", "evals", "judge", "calibration", "drift", "ai-engineering"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Typing :: Typed",
 ]
@@ -34,6 +35,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+report = [
+  "plotly>=5.20,<7",
+  "jinja2>=3.1,<4",
+]
+all = [
+  "judgekit[report]",
+]
+
+[dependency-groups]
+# Development tools. Install with `pip install -e . --group dev` (pip 25.1+)
+# or `uv sync`. Not part of the published package metadata.
 dev = [
   "pytest>=8.0",
   "pytest-cov>=5.0",
@@ -43,19 +55,12 @@ dev = [
   # in tests/test_agreement.py. NOT runtime deps of judgekit itself.
   "statsmodels>=0.14",
   "krippendorff>=0.6",
-  # Test the [report] extra in CI.
+  # Test the [report] extra.
   "plotly>=5.20,<7",
   "jinja2>=3.1,<4",
   # Build/publish tooling.
   "build>=1.2",
   "twine>=5.0",
-]
-report = [
-  "plotly>=5.20,<7",
-  "jinja2>=3.1,<4",
-]
-all = [
-  "judgekit[report]",
 ]
 
 [project.scripts]
@@ -63,7 +68,9 @@ judgekit = "judgekit.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/abdulmunimjemal/judgekit"
+Source = "https://github.com/abdulmunimjemal/judgekit"
 Issues = "https://github.com/abdulmunimjemal/judgekit/issues"
+Changelog = "https://github.com/abdulmunimjemal/judgekit/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
 path = "src/judgekit/__init__.py"
@@ -75,6 +82,8 @@ include = [
   "README.md",
   "CHANGELOG.md",
   "CONTRIBUTING.md",
+  "SECURITY.md",
+  "CITATION.cff",
   "LICENSE",
   "pyproject.toml",
 ]
@@ -87,12 +96,29 @@ packages = ["src/judgekit"]
 "src/judgekit/py.typed" = "judgekit/py.typed"
 
 [tool.pytest.ini_options]
+minversion = "8.0"
 testpaths = ["tests"]
-addopts = "-ra -q"
+addopts = ["-ra", "-q", "--strict-markers", "--strict-config"]
+xfail_strict = true
+log_level = "INFO"
+# Warnings are errors so upstream deprecations (e.g. scikit-learn removing
+# an argument we use) fail CI before they break users.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["judgekit"]
+branch = true
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ == .__main__.:"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.ruff.format]
+# Keep README / docs code snippets as written.
+exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
@@ -105,6 +131,8 @@ python_version = "3.10"
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
 [[tool.mypy.overrides]]
 # sklearn and scipy don't ship py.typed markers as of their current releases;
