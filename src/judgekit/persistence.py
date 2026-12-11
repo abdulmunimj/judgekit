@@ -228,6 +228,11 @@ def _extract_calibrator_params(calibrator: Calibrator) -> dict[str, Any]:
     name = type(calibrator).__name__
     if name == "HistogramBinCalibrator":
         return {"n_bins": int(getattr(calibrator, "n_bins", 10))}
+    if name == "PlattCalibrator":
+        return {
+            "slope": float(getattr(calibrator, "slope", 0.0)),
+            "intercept": float(getattr(calibrator, "intercept", 0.0)),
+        }
     if name == "TemperatureCalibrator":
         return {"T": float(getattr(calibrator, "T", 1.0))}
     if name == "BetaCalibrator":
