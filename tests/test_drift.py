@@ -221,3 +221,52 @@ def test_drift_monitor_kwargs_are_keyword_only() -> None:
     with pytest.raises(TypeError):
         # Second positional used to be ``bins``.
         DriftMonitor(ref, 20)  # type: ignore[misc]
+
+
+# ---------- histogram edge cases (regressions) ----------
+
+
+def test_psi_counts_out_of_range_scores_in_edge_bins() -> None:
+    # Half the new batch lands above 1.0 (e.g. a judge that started emitting
+    # 1.5 after an upstream change). Those scores used to be silently dropped
+    # by np.histogram(range=(0, 1)), so PSI reported "stable".
+    rng = np.random.default_rng(30)
+    ref = rng.uniform(0, 1, size=1000)
+    new = np.concatenate([rng.uniform(0, 1, size=500), np.full(500, 1.5)])
+    assert psi(ref, new) > 0.25
+    assert kl_divergence(new, ref) > 0.25
+    assert DriftMonitor(reference_scores=ref).check(new).is_drifted
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_psi_rejects_non_finite_scores(bad: float) -> None:
+    ref = np.linspace(0, 1, 100)
+    new = np.concatenate([ref[:50], np.full(50, bad)])
+    with pytest.raises(ValueError, match="finite"):
+        psi(ref, new)
+    with pytest.raises(ValueError, match="finite"):
+        kl_divergence(ref, new)
+    with pytest.raises(ValueError, match="finite"):
+        DriftMonitor(reference_scores=ref).check(new)
+
+
+def test_psi_rarely_flags_samples_from_the_same_distribution() -> None:
+    # Judge scores usually cluster (here Beta(8, 2), mean 0.8), which leaves
+    # low bins nearly empty. With a 1e-12 epsilon a single stray score in an
+    # empty reference bin added ~0.1 to PSI, so about a quarter of
+    # same-distribution batches of 200 were called "drifted". Flooring bin
+    # probabilities at 1e-4 (the usual PSI convention) fixes that.
+    n_drifted = 0
+    for seed in range(100):
+        rng = np.random.default_rng(seed)
+        ref = rng.beta(8, 2, size=200)
+        new = rng.beta(8, 2, size=200)
+        n_drifted += psi(ref, new) >= 0.25
+    assert n_drifted <= 3
+
+
+def test_psi_still_flags_a_real_shift_with_skewed_scores() -> None:
+    rng = np.random.default_rng(31)
+    ref = rng.beta(8, 2, size=200)
+    new = rng.beta(5, 3, size=200)
+    assert psi(ref, new) >= 0.25
