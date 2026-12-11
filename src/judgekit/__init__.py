@@ -33,6 +33,7 @@ from judgekit.pass_rate import (
 )
 from judgekit.persistence import StateFormatError, StateMetadata, load_harness, load_metadata
 from judgekit.ppi import PPIResult, ppi_mean, ppi_optimal_lambda
+from judgekit.selective import NoSafeThresholdError, SelectiveThreshold, selective_threshold
 
 __version__ = "1.0.0rc1"
 
@@ -55,6 +56,7 @@ __all__ = [
     "JudgeTooWeakError",
     "JudgekitError",
     "LabeledExample",
+    "NoSafeThresholdError",
     "PPIResult",
     "PairwiseHarness",
     "PairwiseJudge",
@@ -62,6 +64,7 @@ __all__ = [
     "PairwiseResult",
     "PairwiseVerdict",
     "PlattCalibrator",
+    "SelectiveThreshold",
     "StateFormatError",
     "StateMetadata",
     "TemperatureCalibrator",
@@ -82,6 +85,7 @@ __all__ = [
     "psi",
     "rogan_gladen",
     "select_calibrator",
+    "selective_threshold",
     "verbosity_bias",
     "wasserstein",
 ]
