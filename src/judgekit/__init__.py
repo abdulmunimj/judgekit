@@ -26,6 +26,7 @@ from judgekit.pairwise import (
     PairwiseVerdict,
 )
 from judgekit.persistence import StateFormatError, StateMetadata, load_harness, load_metadata
+from judgekit.ppi import PPIResult, ppi_mean, ppi_optimal_lambda
 
 __version__ = "1.0.0rc1"
 
@@ -46,6 +47,7 @@ __all__ = [
     "JudgeOutput",
     "JudgekitError",
     "LabeledExample",
+    "PPIResult",
     "PairwiseHarness",
     "PairwiseJudge",
     "PairwiseOutcome",
@@ -66,6 +68,8 @@ __all__ = [
     "load_harness",
     "load_metadata",
     "position_bias",
+    "ppi_mean",
+    "ppi_optimal_lambda",
     "psi",
     "select_calibrator",
     "verbosity_bias",
