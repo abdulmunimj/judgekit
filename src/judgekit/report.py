@@ -16,7 +16,7 @@ The HTML template is a single Jinja2 string that we render with the
 plotly figure JSON inlined. Optional dependency: ``plotly`` and
 ``jinja2``. Install via the ``[report]`` extra::
 
-    pip install judgekit[report]
+    pip install 'judgekit-llm[report]'
 """
 
 from __future__ import annotations
@@ -143,8 +143,8 @@ def _reliability_data(
 _REPORT_EXTRA_HINT = (
     "judgekit's HTML report needs the optional [report] extra "
     "(jinja2 + plotly). Install it with:\n\n"
-    "    pip install 'judgekit[report]'\n\n"
-    "or pip install 'judgekit[all]' to pull every optional integration."
+    "    pip install 'judgekit-llm[report]'\n\n"
+    "or pip install 'judgekit-llm[all]' to pull every optional integration."
 )
 
 

@@ -8,8 +8,8 @@ authors:
     email: abdulmunimjemal@gmail.com
 repository-code: "https://github.com/abdulmunimjemal/judgekit"
 license: Apache-2.0
-version: 1.0.0rc1
-date-released: "2026-05-19"
+version: 1.0.0
+date-released: "2026-12-12"
 keywords:
   - llm
   - evaluation

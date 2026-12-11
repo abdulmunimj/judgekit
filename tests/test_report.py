@@ -141,7 +141,7 @@ def test_report_escapes_title_html(tmp_path: Path) -> None:
 def test_report_extra_missing_raises_friendly_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """If `pip install judgekit[report]` wasn't run, .report() must point users
+    """If `pip install 'judgekit-llm[report]'` wasn't run, .report() must point users
     at the fix instead of leaking a bare ModuleNotFoundError."""
     import builtins
 

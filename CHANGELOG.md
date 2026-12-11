@@ -4,6 +4,12 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-12
+
+First release on PyPI, published as **`judgekit-llm`** (`pip install judgekit-llm`); the import name stays `judgekit`. The PyPI project named `judgekit` is an unrelated package. The public-API contract from 1.0.0rc1 holds for all v1.x releases: every symbol in `judgekit.__all__`, every CLI subcommand and flag, and every `state.json` field keeps its name, signature and semantics; additions are allowed, removals or renames wait for 2.0.
+
+Changes since 1.0.0rc1:
+
 ### Added
 
 - `judgekit.JudgekitError` base exception. `CalibrationStaleError` and `StateFormatError` now inherit from it, so a single `except JudgekitError` catches judgekit-specific failures (argument validation still raises `ValueError`). Both continue to inherit from `RuntimeError` transitively, so existing `except RuntimeError` blocks still work.
@@ -47,9 +53,9 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 - README install instructions now install from GitHub. The PyPI name `judgekit` belongs to an unrelated project, so `pip install judgekit` installed someone else's package. The release workflow now refuses to build a release under that name.
 - README status, calibrator table and "small surface" line now match the code.
 
-## [1.0.0rc1] - 2026-05-19
+## 1.0.0rc1 - 2026-05-19
 
-First public release candidate. Public-API contract: every symbol re-exported from `judgekit.__init__.__all__`, every CLI subcommand and flag listed in `judgekit --help`, and every field in `state.json` will retain its name, signature, and semantics through all v1.x releases. Additions are allowed; removals or renames require v2.0.
+Release candidate, not tagged or published. Public-API contract: every symbol re-exported from `judgekit.__init__.__all__`, every CLI subcommand and flag listed in `judgekit --help`, and every field in `state.json` will retain its name, signature, and semantics through all v1.x releases. Additions are allowed; removals or renames require v2.0.
 
 ### Added
 
@@ -72,7 +78,7 @@ First public release candidate. Public-API contract: every symbol re-exported fr
 - `Development Status` classifier promoted from `3 - Alpha` to `4 - Beta` pending v1.0.0 final.
 - Version is now single-sourced from `src/judgekit/__init__.py.__version__` via `hatchling`'s dynamic-version hook.
 
-## [0.1.0] - 2026-05-17
+## 0.1.0 - 2026-05-17
 
 Initial scaffold (private). Not published.
 
@@ -85,6 +91,5 @@ Initial scaffold (private). Not published.
 - 25 unit tests, ruff-clean, validated against sklearn/numpy/scipy.
 - Apache-2.0 license; Python 3.10+ supported.
 
-[Unreleased]: https://github.com/abdulmunimjemal/judgekit/compare/v1.0.0rc1...HEAD
-[1.0.0rc1]: https://github.com/abdulmunimjemal/judgekit/releases/tag/v1.0.0rc1
-[0.1.0]: https://github.com/abdulmunimjemal/judgekit/releases/tag/v0.1.0
+[Unreleased]: https://github.com/abdulmunimjemal/judgekit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/abdulmunimjemal/judgekit/releases/tag/v1.0.0
