@@ -4,7 +4,12 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 ## [Unreleased]
 
-## [1.0.0rc1] — 2026-05-19
+### Fixed
+
+- README install instructions now install from GitHub. The PyPI name `judgekit` belongs to an unrelated project, so `pip install judgekit` installed someone else's package. The release workflow now refuses to build a release under that name.
+- README status, calibrator table and "small surface" line now match the code.
+
+## [1.0.0rc1] - 2026-05-19
 
 First public release candidate. Public-API contract: every symbol re-exported from `judgekit.__init__.__all__`, every CLI subcommand and flag listed in `judgekit --help`, and every field in `state.json` will retain its name, signature, and semantics through all v1.x releases. Additions are allowed; removals or renames require v2.0.
 
@@ -18,7 +23,7 @@ First public release candidate. Public-API contract: every symbol re-exported fr
 - Persistence: `JudgeHarness.save(path)` and `JudgeHarness.load(path, judge)` with a versioned state format. Predictions round-trip exactly (verified to 1e-12 across all five calibrators).
 - HTML eval report: `JudgeHarness.report(path)` renders a self-contained HTML file with plotly inlined (no CDN). Contains reliability diagram, score distribution overlay, and a PSI drift gauge.
 - Command-line interface: `judgekit calibrate`, `judgekit report`, `judgekit audit`, `judgekit version`.
-- PEP 561 `py.typed` marker — downstream `mypy` / `pyright` users now read our type annotations.
+- PEP 561 `py.typed` marker, so downstream `mypy` / `pyright` users now read our type annotations.
 - Apache-2.0 LICENSE file shipped in both sdist and wheel.
 - `judgekit[all]` extra that installs every optional integration in one go.
 
@@ -29,7 +34,7 @@ First public release candidate. Public-API contract: every symbol re-exported fr
 - `Development Status` classifier promoted from `3 - Alpha` to `4 - Beta` pending v1.0.0 final.
 - Version is now single-sourced from `src/judgekit/__init__.py.__version__` via `hatchling`'s dynamic-version hook.
 
-## [0.1.0] — 2026-05-17
+## [0.1.0] - 2026-05-17
 
 Initial scaffold (private). Not published.
 
