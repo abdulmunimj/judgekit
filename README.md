@@ -98,6 +98,12 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 
 ---
 
+## Integrations
+
+judgekit works on scores your eval tool already produces. [docs/integrations/](docs/integrations/README.md) has a short guide per tool: where the judge score lives, how to export it with human labels, how to fit with `judgekit calibrate`, and a CI gate that fails on `CalibrationStaleError`. Covered: [DeepEval](docs/integrations/deepeval.md), [Ragas](docs/integrations/ragas.md), [promptfoo](docs/integrations/promptfoo.md), [Inspect AI](docs/integrations/inspect.md), [Langfuse](docs/integrations/langfuse.md), [Arize Phoenix](docs/integrations/phoenix.md), [MLflow](docs/integrations/mlflow.md), [LangSmith](docs/integrations/langsmith.md) and [Braintrust](docs/integrations/braintrust.md).
+
+---
+
 ## API surface
 
 | Module | What's in it |
