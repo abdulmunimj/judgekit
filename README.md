@@ -102,6 +102,7 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 | `judgekit.persistence` | `load_harness`, `load_metadata`, `StateMetadata`, `StateFormatError` |
 | `judgekit.harness` | `JudgeHarness`, `EvalResult`, `CalibrationStaleError` |
 | `judgekit.exceptions` | `JudgekitError`, the base class of `CalibrationStaleError` and `StateFormatError` |
+| `judgekit.ppi` | `ppi_mean`, `ppi_optimal_lambda`, `PPIResult` |
 | `judgekit.report` | HTML report (requires `[report]` extra) |
 | `judgekit.cli` | `judgekit` console script |
 
@@ -134,6 +135,40 @@ Defaults follow the standard PSI rules-of-thumb from credit-risk monitoring:
 | > 0.25 | `drifted`: `evaluate()` raises in strict mode |
 
 Override per-domain via `JudgeHarness(psi_warn=…, psi_fail=…)`.
+
+---
+
+## Judge-assisted estimates
+
+### Prediction-powered inference (PPI++)
+
+Averaging judge scores over every item is cheap but inherits the judge's bias. Averaging human labels is unbiased but needs many labels for a tight interval. `ppi_mean` combines a small human-labelled set with a large judge-only set: it measures the judge's bias on the labelled items and subtracts it, so the estimate stays unbiased however wrong the judge is, and a good judge narrows the interval. The power-tuning parameter `lam` is chosen from the data (PPI++), so a useless judge falls back to the labels-only interval instead of widening it.
+
+```python
+import numpy as np
+from judgekit import ppi_mean
+
+rng = np.random.default_rng(0)
+# 150 items a human labelled (1 = pass), with the judge's score on each.
+labels = (rng.random(150) < 0.62).astype(float)
+labeled_scores = np.clip(0.6 * labels + 0.3 + rng.normal(0, 0.15, 150), 0, 1)
+# 5,000 items only the judge has scored.
+truth = (rng.random(5000) < 0.62).astype(float)
+unlabeled_scores = np.clip(0.6 * truth + 0.3 + rng.normal(0, 0.15, 5000), 0, 1)
+
+print(f"judge-only mean: {unlabeled_scores.mean():.3f}")  # biased: the true pass rate is 0.62
+print(f"labels-only mean: {labels.mean():.3f}")
+result = ppi_mean(labels, labeled_scores, unlabeled_scores)
+lo, hi = result.confidence_interval
+print(f"PPI++ estimate:  {result.point_estimate:.3f}  95% CI [{lo:.3f}, {hi:.3f}]")
+print(f"lambda={result.lam:.2f}, worth {result.effective_n_labeled:.0f} human labels")
+# judge-only mean: 0.663
+# labels-only mean: 0.567
+# PPI++ estimate:  0.621  95% CI [0.580, 0.663]
+# lambda=1.00, worth 549 human labels
+```
+
+Two rules keep the guarantee honest: pick the items that get human labels at random from the same pool, and never fit a calibrator on the same labelled items you pass to `ppi_mean` (use a separate split, or raw scores). The interval is a normal approximation; in simulation it holds 95% coverage from about 100 labelled items. Matches `ppi_py` 0.2.3 to 1e-9. References: Angelopoulos et al. (2023), *Prediction-powered inference*, Science; Angelopoulos, Duchi and Zrnic (2024), *PPI++*, [arXiv:2311.01453](https://arxiv.org/abs/2311.01453).
 
 ---
 
