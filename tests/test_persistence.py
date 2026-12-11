@@ -347,3 +347,84 @@ def test_restricted_unpickler_accepts_all_calibrator_classes(tmp_path: Path) -> 
         assert isinstance(loaded.calibrator, cal_cls), (
             f"restricted unpickler rejected legitimate {cal_cls.__name__}"
         )
+
+
+# ---------- restricted unpickler: callables inside allowed packages ----------
+
+
+class _Reduce:
+    """Pickles as a call to ``func(*args)``: the shape of a pickle gadget."""
+
+    def __init__(self, func: object, args: tuple[object, ...]) -> None:
+        self._func = func
+        self._args = args
+
+    def __reduce__(self) -> tuple[object, tuple[object, ...]]:
+        return (self._func, self._args)
+
+
+def _restricted_load(payload: bytes) -> object:
+    import io
+
+    from judgekit.persistence import RestrictedUnpickler
+
+    return RestrictedUnpickler(io.BytesIO(payload)).load()
+
+
+def test_restricted_unpickler_refuses_numpy_load_gadget(tmp_path: Path) -> None:
+    # numpy.load(path, None, True) is a plain function in an allowed package.
+    # Allowing it let a calibrator.pkl load a second, unrestricted pickle from
+    # a file shipped alongside it: full code execution. The payload here is
+    # harmless; the point is that the call must never happen.
+    import pickle
+
+    inner = tmp_path / "payload.npy"
+    obj = np.empty(1, dtype=object)
+    obj[0] = {"harmless": True}
+    np.save(inner, obj, allow_pickle=True)
+    payload = pickle.dumps(_Reduce(np.load, (str(inner), None, True)), protocol=4)
+    with pytest.raises(StateFormatError, match="numpy"):
+        _restricted_load(payload)
+
+
+def test_restricted_unpickler_refuses_functions_from_allowed_packages() -> None:
+    import pickle
+
+    from sklearn.utils import _testing
+
+    runner = _testing.assert_run_python_script_without_output
+    payload = pickle.dumps(_Reduce(runner, ("print('x')",)), protocol=4)
+    with pytest.raises(StateFormatError, match="sklearn"):
+        _restricted_load(payload)
+
+
+def test_restricted_unpickler_refuses_numpy_memmap(tmp_path: Path) -> None:
+    # np.memmap(path, mode="w+") creates or truncates a file on construction.
+    import pickle
+
+    target = tmp_path / "clobbered.bin"
+    payload = pickle.dumps(_Reduce(np.memmap, (str(target), "uint8", "w+", 0, (1,))), protocol=4)
+    with pytest.raises(StateFormatError):
+        _restricted_load(payload)
+    assert not target.exists()
+
+
+def test_restricted_unpickler_refuses_lookalike_module_names() -> None:
+    import io
+
+    from judgekit.persistence import RestrictedUnpickler
+
+    unpickler = RestrictedUnpickler(io.BytesIO(b""))
+    with pytest.raises(StateFormatError):
+        unpickler.find_class("numpyevil", "anything")
+
+
+def test_restricted_unpickler_still_loads_numpy_arrays_and_scalars() -> None:
+    import pickle
+
+    value = {"arr": np.arange(5.0), "scalar": np.float64(1.5), "i": np.int64(3)}
+    for protocol in (4, 5):
+        loaded = _restricted_load(pickle.dumps(value, protocol=protocol))
+        assert isinstance(loaded, dict)
+        np.testing.assert_array_equal(loaded["arr"], value["arr"])
+        assert loaded["scalar"] == 1.5 and loaded["i"] == 3
