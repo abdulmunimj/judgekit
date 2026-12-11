@@ -427,7 +427,7 @@ def _check_format_version(version: str) -> None:
     try:
         on_disk_major = int(version.split(".")[0])
     except ValueError as e:
-        raise StateFormatError(f"unparseable format_version {version!r}") from e
+        raise StateFormatError(f"unparsable format_version {version!r}") from e
     current_major = int(STATE_FORMAT_VERSION.split(".")[0])
     if on_disk_major != current_major:
         raise StateFormatError(

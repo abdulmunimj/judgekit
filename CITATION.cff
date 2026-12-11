@@ -3,7 +3,7 @@ message: "If you use judgekit in your research, please cite it as below."
 title: "judgekit: calibrate, monitor, and refuse to ship miscalibrated LLM judges"
 type: software
 authors:
-  - family-names: Jemal
+  - family-names: Jundurahman
     given-names: Abdulmunim
     email: abdulmunimjemal@gmail.com
 repository-code: "https://github.com/abdulmunimjemal/judgekit"
