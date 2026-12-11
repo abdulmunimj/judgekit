@@ -31,30 +31,51 @@ from typing import Literal
 import numpy as np
 from scipy.stats import ks_2samp, wasserstein_distance
 
-# A small epsilon so empty bins don't blow up log(0).
-_EPS = 1e-12
+# Floor for per-bin probabilities before taking logs. An empty bin has
+# probability 0 and log(0) is undefined, so every PSI implementation
+# substitutes a small value. The credit-risk convention is 1e-4. A much
+# smaller value (we used to add 1e-12) lets one stray score in an empty
+# reference bin dominate the sum: (0.005 - 1e-12) * log(0.005 / 1e-12) adds
+# about 0.11 to PSI, so skewed judge scores tripped the 0.25 "drifted"
+# threshold on batches drawn from the very same distribution.
+_PROB_FLOOR = 1e-4
 
 DriftMethod = Literal["psi", "ks", "wasserstein", "all"]
 
 
 def _histogram(scores: np.ndarray, bins: int = 10) -> np.ndarray:
-    """Probability mass per bin over [0, 1]. Returns shape (bins,)."""
+    """Probability mass per equal-width bin over [0, 1]. Returns shape (bins,).
+
+    Scores outside [0, 1] are clipped into the edge bins rather than
+    dropped: ``np.histogram(range=(0, 1))`` silently ignores them, which
+    would hide exactly the kind of shift (a judge that starts emitting
+    out-of-range scores) a drift monitor exists to catch. Non-finite scores
+    raise, because there is no honest bin for them.
+    """
     scores = np.asarray(scores, dtype=float)
-    counts, _ = np.histogram(scores, bins=bins, range=(0.0, 1.0))
+    if not np.all(np.isfinite(scores)):
+        raise ValueError("scores must be finite; got NaN or infinite values")
+    counts, _ = np.histogram(np.clip(scores, 0.0, 1.0), bins=bins, range=(0.0, 1.0))
     total = counts.sum()
     if total == 0:
         return np.full(bins, 1.0 / bins)
     return np.asarray(counts / total, dtype=float)
 
 
+def _floored_histogram(scores: np.ndarray, bins: int) -> np.ndarray:
+    return np.asarray(np.maximum(_histogram(scores, bins=bins), _PROB_FLOOR), dtype=float)
+
+
 def kl_divergence(p_scores: np.ndarray, q_scores: np.ndarray, bins: int = 10) -> float:
     """KL(P || Q) over score histograms.
 
-    Both inputs are 1-D arrays of scores in [0, 1]. Returns a non-negative
-    float; 0 means identical distributions.
+    Both inputs are 1-D arrays of scores, nominally in [0, 1]; values
+    outside are counted in the edge bins. Bin probabilities are floored at
+    1e-4 before taking logs. Returns a non-negative float; 0 means
+    identical histograms.
     """
-    p = _histogram(p_scores, bins=bins) + _EPS
-    q = _histogram(q_scores, bins=bins) + _EPS
+    p = _floored_histogram(p_scores, bins)
+    q = _floored_histogram(q_scores, bins)
     return float(np.sum(p * np.log(p / q)))
 
 
@@ -62,12 +83,18 @@ def psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
     """Population Stability Index.
 
     PSI(E, A) = sum_i (A_i - E_i) * log(A_i / E_i) where A_i, E_i are bin
-    probabilities. Symmetric in E and A. ``expected`` is the reference
-    distribution (typically captured at calibration time), ``actual`` is
-    the new sample being judged.
+    probabilities over ``bins`` equal-width bins on [0, 1]. Symmetric in E
+    and A. ``expected`` is the reference distribution (typically captured
+    at calibration time), ``actual`` is the new sample being judged.
+
+    Scores outside [0, 1] are counted in the edge bins, non-finite scores
+    raise ``ValueError``, and empty bins are floored at probability 1e-4
+    (the usual PSI convention) so a single stray score cannot dominate.
+    PSI has a sampling floor of roughly ``(bins - 1) * (1/n_E + 1/n_A)``
+    even with no drift, so it is noisy below about 100 scores per side.
     """
-    e = _histogram(expected, bins=bins) + _EPS
-    a = _histogram(actual, bins=bins) + _EPS
+    e = _floored_histogram(expected, bins)
+    a = _floored_histogram(actual, bins)
     return float(np.sum((a - e) * np.log(a / e)))
 
 

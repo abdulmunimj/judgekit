@@ -16,6 +16,8 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 ### Fixed
 
+- `psi`, `kl_divergence` and `DriftMonitor.check` no longer drop scores outside [0, 1]. `np.histogram(range=(0, 1))` ignored them, so a batch with half its scores at 1.5 was reported as `stable`; they are now counted in the edge bins. Behaviour change: NaN or infinite scores now raise `ValueError` instead of being silently ignored.
+- PSI and KL floor empty-bin probabilities at 1e-4 (the usual PSI convention) instead of adding 1e-12. With clustered judge scores, one stray score in an empty reference bin added about 0.11 to PSI, so about a quarter of same-distribution batches of 200 were called `drifted` and strict mode refused them. Behaviour change: PSI and KL values with empty bins are smaller than before; values without empty bins are unchanged up to 1e-12.
 - README install instructions now install from GitHub. The PyPI name `judgekit` belongs to an unrelated project, so `pip install judgekit` installed someone else's package. The release workflow now refuses to build a release under that name.
 - README status, calibrator table and "small surface" line now match the code.
 
