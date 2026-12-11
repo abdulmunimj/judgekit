@@ -1,6 +1,6 @@
 # judgekit
 
-[![PyPI](https://img.shields.io/pypi/v/judgekit-llm)](https://pypi.org/project/judgekit-llm/)
+[![PyPI](https://img.shields.io/pypi/v/judgekit-llm?label=PyPI)](https://pypi.org/project/judgekit-llm/)
 [![CI](https://github.com/abdulmunimjemal/judgekit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdulmunimjemal/judgekit/actions/workflows/ci.yml)
 [![Python 3.10 to 3.14](https://img.shields.io/badge/python-3.10%20to%203.14-blue)](pyproject.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
