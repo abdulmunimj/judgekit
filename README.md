@@ -89,13 +89,14 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 | Module | What's in it |
 |---|---|
 | `judgekit.judge` | `Judge` protocol, `JudgeOutput`, `LabeledExample`, `CalibrationSet` |
-| `judgekit.calibration` | `Calibrator` ABC + `PlattCalibrator`, `IsotonicCalibrator`, `TemperatureCalibrator`, `BetaCalibrator`, `HistogramBinCalibrator`, `select_calibrator`, `bootstrap_ci` |
+| `judgekit.calibration` | `Calibrator` ABC + `PlattCalibrator`, `IsotonicCalibrator`, `TemperatureCalibrator`, `BetaCalibrator`, `HistogramBinCalibrator`, `select_calibrator`, `bootstrap_ci`, `ConfidenceInterval` |
 | `judgekit.drift` | `DriftMonitor`, `DriftStatus`, `kl_divergence`, `psi`, `ks_test`, `wasserstein` |
 | `judgekit.agreement` | `cohens_kappa`, `fleiss_kappa`, `krippendorff_alpha` |
 | `judgekit.pairwise` | `PairwiseJudge` protocol, `PairwiseVerdict`, `PairwiseOutcome`, `PairwiseHarness`, `PairwiseResult` |
 | `judgekit.bias` | `position_bias`, `verbosity_bias`, `format_sensitivity`, `BiasReport` |
 | `judgekit.persistence` | `load_harness`, `load_metadata`, `StateMetadata`, `StateFormatError` |
 | `judgekit.harness` | `JudgeHarness`, `EvalResult`, `CalibrationStaleError` |
+| `judgekit.exceptions` | `JudgekitError`, the base class of `CalibrationStaleError` and `StateFormatError` |
 | `judgekit.report` | HTML report (requires `[report]` extra) |
 | `judgekit.cli` | `judgekit` console script |
 
