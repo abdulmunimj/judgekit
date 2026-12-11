@@ -2,11 +2,11 @@
 
 > Calibrate, monitor, and refuse to ship miscalibrated LLM judges.
 
-LLM-as-judge has become the default eval method, but raw judge scores are uncalibrated proxies. They drift across judge-model versions, prompt-mix changes, and time — and most teams find out *after* a release moves the headline metric outside its previous confidence interval.
+LLM-as-judge has become the default eval method, but raw judge scores are uncalibrated proxies. They drift across judge-model versions, prompt-mix changes, and time, and most teams find out *after* a release moves the headline metric outside its previous confidence interval.
 
 **judgekit** is a small, opinionated Python library that wraps any judge with three things:
 
-1. **A calibrator** (Platt or isotonic) fit against a small human-labeled anchor set, so the scores you publish are estimated ground-truth probabilities — not raw judge logits.
+1. **A calibrator** (isotonic by default; Platt, temperature, beta and histogram binning also ship) fit against a small human-labeled anchor set, so the scores you publish are estimated ground-truth probabilities, not raw judge logits.
 2. **A drift monitor** (PSI + KL) over the score distribution, so an upstream judge-model update can't silently invalidate your calibration.
 3. **A bootstrap CI** around your headline metric, so a non-overlapping CI is the rule for "this change is real."
 
@@ -16,8 +16,10 @@ When drift exceeds the configured threshold, `JudgeHarness.evaluate()` **raises*
 
 ## Install
 
+judgekit is not on PyPI yet. The PyPI project called `judgekit` is an unrelated package, so `pip install judgekit` installs something else. Install from GitHub instead:
+
 ```bash
-pip install judgekit
+pip install "judgekit @ git+https://github.com/abdulmunimjemal/judgekit.git"
 ```
 
 Python 3.10+. Dependencies: `numpy`, `scipy`, `scikit-learn`.
@@ -25,9 +27,13 @@ Python 3.10+. Dependencies: `numpy`, `scipy`, `scikit-learn`.
 Optional extras:
 
 ```bash
-pip install 'judgekit[report]'   # HTML eval reports (plotly + jinja2)
-pip install 'judgekit[all]'      # everything optional
+# HTML eval reports (plotly + jinja2)
+pip install "judgekit[report] @ git+https://github.com/abdulmunimjemal/judgekit.git"
+# everything optional
+pip install "judgekit[all] @ git+https://github.com/abdulmunimjemal/judgekit.git"
 ```
+
+Pin a commit or tag for reproducible installs, e.g. `...judgekit.git@<commit-sha>`.
 
 ---
 
@@ -41,7 +47,7 @@ from judgekit import (
     LabeledExample,
 )
 
-# 1. Your judge — anything callable that returns a JudgeOutput.
+# 1. Your judge: anything callable that returns a JudgeOutput.
 def my_judge(item: str) -> JudgeOutput:
     raw = call_llm_as_judge(item)          # your code, returns float in [0, 1]
     return JudgeOutput(score=raw)
@@ -62,19 +68,19 @@ print(result.point_estimate, result.confidence_interval)
 # 0.7423, (0.6981, 0.7864)
 ```
 
-**Strict mode.** By default `JudgeHarness` is `strict=True`: `evaluate()` raises `CalibrationStaleError` when the score distribution has drifted (PSI ≥ 0.25) since fit-time. This is on purpose — silent drift is what we're guarding against.
+**Strict mode.** By default `JudgeHarness` is `strict=True`: `evaluate()` raises `CalibrationStaleError` when the score distribution has drifted (PSI ≥ 0.25) since fit-time. This is on purpose: silent drift is what we're guarding against.
 
 **Heads up for small toy data.** PSI is noisy under ~100 calibration items, so the quickstart can trip the strict-mode guard on small toys. While you're learning the library, pass `JudgeHarness(..., strict=False)` and inspect `result.drift` yourself; for real eval pipelines keep `strict=True`.
 
 ```python
-# Learning / exploration mode — warning, not refusal.
+# Learning / exploration mode: warning, not refusal.
 harness = JudgeHarness(judge=my_judge, calibration_set=calset, strict=False).fit()
 result = harness.evaluate(my_eval_items)
 if result.drift.is_drifted:
-    print(f"⚠ judge drift (PSI={result.drift.psi:.3f}) — recalibrate before shipping")
+    print(f"⚠ judge drift (PSI={result.drift.psi:.3f}), recalibrate before shipping")
 ```
 
-If your judge-model rolled overnight and the score distribution shifted, the strict-mode path raises `CalibrationStaleError` — you re-fit on a fresh calibration set before reporting numbers. No silent regressions.
+If your judge-model rolled overnight and the score distribution shifted, the strict-mode path raises `CalibrationStaleError`, and you re-fit on a fresh calibration set before reporting numbers. No silent regressions.
 
 ---
 
@@ -93,20 +99,21 @@ If your judge-model rolled overnight and the score distribution shifted, the str
 | `judgekit.report` | HTML report (requires `[report]` extra) |
 | `judgekit.cli` | `judgekit` console script |
 
-Default calibrator is `IsotonicCalibrator` (flexible, non-parametric). For smaller calibration sets, use `select_calibrator(n_anchors)` — it returns `TemperatureCalibrator` for <50 anchors, `BetaCalibrator` for 50–200, `IsotonicCalibrator` for ≥200.
+Default calibrator is `IsotonicCalibrator` (flexible, non-parametric). For smaller calibration sets, use `select_calibrator(n_anchors)`: it returns `TemperatureCalibrator` for <50 anchors, `BetaCalibrator` for 50–200, `IsotonicCalibrator` for ≥200.
 
 ---
 
 ## Choosing a calibrator
 
-| | **Platt (logistic)** | **Isotonic** |
-|---|---|---|
-| Form | Single-feature sigmoid | Monotone step function |
-| Min data | ~50 items | ~200+ items for stable fit |
-| Bias | Smooth, may underfit non-sigmoid curves | Can overfit on small sets |
-| Use when | Calibration set is small, relationship is roughly sigmoid | You have ≥200 anchors and want flexibility |
+| Calibrator | Parameters | Form | Use when |
+|---|---|---|---|
+| `TemperatureCalibrator` | 1 | `sigmoid(logit(s) / T)` | Very small anchor sets (<50); `select_calibrator` default there |
+| `PlattCalibrator` | 2 | `sigmoid(a * s + b)` | Small sets where the miscalibration is roughly sigmoid |
+| `BetaCalibrator` | 3 | `sigmoid(a + b log s - c log(1 - s))` | 50 to 200 anchors; bends where Platt cannot |
+| `HistogramBinCalibrator` | 1 per bin | label mean per equal-width bin | A simple, honest baseline |
+| `IsotonicCalibrator` | non-parametric | monotone step function | 200+ anchors; the `JudgeHarness` default |
 
-Both expose the same `fit(raw_scores, labels) -> Calibrator` and `predict(raw_scores) -> np.ndarray` interface.
+All of them expose the same `fit(raw_scores, labels) -> Calibrator` and `predict(raw_scores) -> np.ndarray` interface.
 
 ---
 
@@ -116,9 +123,9 @@ Defaults follow the standard PSI rules-of-thumb from credit-risk monitoring:
 
 | PSI | Verdict |
 |---|---|
-| < 0.10 | `stable` — calibration trusted |
-| 0.10 – 0.25 | `watch` — re-calibrate soon |
-| > 0.25 | `drifted` — `evaluate()` raises in strict mode |
+| < 0.10 | `stable`: calibration trusted |
+| 0.10 – 0.25 | `watch`: re-calibrate soon |
+| > 0.25 | `drifted`: `evaluate()` raises in strict mode |
 
 Override per-domain via `JudgeHarness(psi_warn=…, psi_fail=…)`.
 
@@ -128,7 +135,7 @@ Override per-domain via `JudgeHarness(psi_warn=…, psi_fail=…)`.
 
 Hamel Husain, [*LLM Evals FAQ* (2026)](https://hamel.dev/blog/posts/evals-faq/):
 
-> "The single most impactful investment for AI teams isn't a fancy evaluation dashboard — it's building a customized interface that lets anyone examine what their AI is actually doing."
+> "The single most impactful investment for AI teams isn't a fancy evaluation dashboard - it's building a customized interface that lets anyone examine what their AI is actually doing."
 
 OpenCompass [#2392 (2026)](https://github.com/open-compass/opencompass/issues/2392):
 
@@ -141,9 +148,9 @@ There are great frameworks for *running* LLM judges (Phoenix, Langfuse, OpenComp
 ## Design choices
 
 - **No async.** Judges that need to be parallelized should be parallelized at the caller's level. Keeping judgekit synchronous makes the math obvious and the failure modes legible.
-- **Refuse-by-default.** `strict=True` is the default for `JudgeHarness`. If you want soft warnings, pass `strict=False` and inspect `result.drift` yourself — but the library's stance is that publishing eval results past a known drift threshold is worse than not publishing them.
+- **Refuse-by-default.** `strict=True` is the default for `JudgeHarness`. If you want soft warnings, pass `strict=False` and inspect `result.drift` yourself, but the library's stance is that publishing eval results past a known drift threshold is worse than not publishing them.
 - **Model-agnostic.** Anything callable is a judge. LLM, fine-tuned classifier, rubric, human. The library doesn't know or care.
-- **Small surface.** Four modules. Two calibrators. Two drift measures. One harness. Resist scope creep.
+- **Small surface.** One harness, five calibrators, four drift measures, three agreement metrics, three bias audits and a pairwise harness, all on numpy, scipy and scikit-learn. Resist scope creep.
 
 ---
 
@@ -153,4 +160,4 @@ Apache-2.0.
 
 ## Status
 
-`0.1.0` — alpha. API may change before `1.0`. Issues, PRs, and design pushback welcome.
+`1.0.0rc1`, a release candidate for 1.0. The public API is frozen for v1.x as described in [CHANGELOG.md](CHANGELOG.md). Issues, PRs, and design pushback welcome.
