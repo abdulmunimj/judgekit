@@ -26,6 +26,10 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 - Packaging: PEP 639 license metadata (`license = "Apache-2.0"`, `license-files`), development tools moved to a PEP 735 `dev` dependency group (`pip install -e . --group dev` or `uv sync`; the `dev` extra is gone), stricter pytest and mypy settings, Python 3.14 classifier.
 - CONTRIBUTING, SECURITY and the issue templates no longer point at a wrong clone URL, extras and docs that do not exist, a disabled Discussions page, or a `pip-audit` job that never existed. SECURITY.md documents private vulnerability reporting and supported versions. Em dashes replaced throughout.
 
+### Documentation
+
+- New end-to-end example, `examples/mt_bench_calibration`: calibrates GPT-4-as-a-judge against the MT-Bench expert votes (`lmsys/mt_bench_human_judgments`, CC-BY-4.0), shows held-out ECE improving after calibration, detects a judge prompt change with `DriftMonitor`, and shows strict-mode `evaluate()` refusing with `CalibrationStaleError`. Data is downloaded by a standard-library script and never committed.
+
 ### Fixed
 
 - `judgekit report` and `JudgeHarness.report()` on a harness loaded from disk drew the reliability diagram from placeholder labels (all 0.5), a flat and fictitious curve. `save()` now also writes `calibration_labels.npy` (part of state format 1.1) and `load()` restores the labels. States saved without it still load; their report says the diagram is unavailable instead of plotting placeholders.
