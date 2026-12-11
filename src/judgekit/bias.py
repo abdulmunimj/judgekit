@@ -3,11 +3,11 @@
 Three audits ship here, each probes a well-documented LLM-as-judge
 failure mode:
 
-- :func:`position_bias` — pairwise judges that prefer whichever option
+- :func:`position_bias`: pairwise judges that prefer whichever option
   is in slot 1 (or slot 2) regardless of content. Swap-rate test.
-- :func:`verbosity_bias` — pointwise judges that reward longer outputs
+- :func:`verbosity_bias`: pointwise judges that reward longer outputs
   even when length is irrelevant. Correlation test.
-- :func:`format_sensitivity` — pointwise judges whose scores depend on
+- :func:`format_sensitivity`: pointwise judges whose scores depend on
   output format (markdown vs JSON vs plain text) even when content is
   identical. Variance-across-formats test.
 
@@ -17,9 +17,9 @@ to get a simple bool you can gate releases on.
 
 Math references:
 - Zheng et al. (2023) "Judging LLM-as-a-Judge with MT-Bench and Chatbot
-  Arena" — original position-bias documentation (~25-75% swap rates on
+  Arena", original position-bias documentation (~25-75% swap rates on
   GPT-4 in 2023).
-- Feldhus et al. (2026) "Judge Circuits" — format-sensitivity finding
+- Feldhus et al. (2026) "Judge Circuits", format-sensitivity finding
   that judges have fragile format-specific terminal branches.
 """
 
@@ -38,7 +38,7 @@ class BiasReport:
     """One bias-audit result.
 
     ``value`` is the raw metric (swap rate, correlation, std dev across
-    formats — depending on which audit). ``threshold_warn`` and
+    formats, depending on which audit). ``threshold_warn`` and
     ``threshold_fail`` come from published norms. ``verdict`` is one of
     ``"clean"`` / ``"watch"`` / ``"concerning"``.
     """
@@ -53,7 +53,7 @@ class BiasReport:
     def is_concerning(self) -> bool:
         return self.verdict == "concerning"
 
-    def _verdict_from_value(self) -> str:  # pragma: no cover — internal
+    def _verdict_from_value(self) -> str:  # pragma: no cover, internal
         if abs(self.value) >= self.threshold_fail:
             return "concerning"
         if abs(self.value) >= self.threshold_warn:
@@ -80,7 +80,7 @@ def position_bias(
     """Audit pairwise judges for position bias.
 
     Runs each pair as ``(a, b)`` AND ``(b, a)``. If the judge is
-    unbiased, the two verdicts should agree on a winner — A still beats
+    unbiased, the two verdicts should agree on a winner: A still beats
     B regardless of which slot it's in. The audit metric is the
     **swap rate**: fraction of pairs where the A-preference score
     differed between the two orderings.
@@ -98,7 +98,7 @@ def position_bias(
         v_ab = judge(a, b).outcome
         v_ba = judge(b, a).outcome
         # Map each verdict to an A-preference score: A_WINS=1, TIE=0.5,
-        # B_WINS=0 — both directions.
+        # B_WINS=0, both directions.
         score_ab = _outcome_to_a_score(v_ab)
         score_ba_inverted = 1.0 - _outcome_to_a_score(v_ba)
         if score_ab != score_ba_inverted:
@@ -187,7 +187,7 @@ def format_sensitivity(
     (e.g. wrap in markdown code-fence, wrap in JSON, leave plain). Score
     each variant and compute the standard deviation of scores per item.
     The audit metric is the **mean per-item standard deviation across
-    formats** — a stable judge should produce nearly identical scores
+    formats**: a stable judge should produce nearly identical scores
     regardless of formatting wrapper.
 
     ``formats`` is a mapping of ``name -> wrapper format string``. Each

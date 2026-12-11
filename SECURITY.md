@@ -7,10 +7,20 @@ against by default, and what we explicitly do not.
 
 ## Reporting a vulnerability
 
-Please send a private email to **abdulmunimjemal@gmail.com** with a
-description of the issue, a minimal reproducer, and the version (or
-commit SHA) you tested against. Please do not open a public GitHub
+Please report vulnerabilities privately, by either:
+
+- GitHub's private vulnerability reporting: the "Report a vulnerability"
+  button under this repository's **Security** tab, when it is enabled, or
+- email to **abdulmunimjemal@gmail.com**.
+
+Include a description of the issue, a minimal reproducer, and the version
+(or commit SHA) you tested against. Please do not open a public GitHub
 issue for vulnerability reports.
+
+## Supported versions
+
+Security fixes go into the latest release only. Before 1.0.0, that means
+the `main` branch.
 
 We aim to respond within **7 days** and ship a fix or mitigation within
 **30 days** for confirmed vulnerabilities, faster for criticals.
@@ -23,7 +33,7 @@ We aim to respond within **7 days** and ship a fix or mitigation within
 | `JudgeHarness.report(path)` / HTML report | Jinja2 template renders with `autoescape=True`. The `title` parameter, calibrator class name, drift verdict, and all other interpolated strings are HTML-escaped automatically before they reach the file. Only the three plotly fragments are explicitly marked as `Markup` and rendered raw. | Output to a directory you didn't intend (the library writes wherever `path` points). Wrap calls in your own filesystem boundary if that matters. |
 | `judgekit calibrate --traces F --gold F --out DIR` | Refuses if `traces` and `gold` don't have at least 10 matched items; refuses if records lack the required JSON fields. | Path traversal on `--out`: the CLI passes the path through `pathlib.Path` directly. If you invoke `judgekit` with untrusted CLI args, restrict the working directory (e.g. via container / chroot / sandbox). |
 | `_read_jsonl(path)` | Catches `json.JSONDecodeError` and surfaces the line number. | DoS via very large files / deeply nested JSON: we don't bound parse size. If you accept user-supplied JSONL as a service, gate file size at the boundary. |
-| `numpy / scipy / scikit-learn` imports | Major-version ceilings (`numpy<3`, `scipy<2`, `scikit-learn<2`) so a future major bump can't silently change behaviour. CVE-tracked via `pip-audit` in CI. | C-extension supply-chain compromise of these packages: they include compiled binaries; pin transitive deps in your production lockfile. |
+| `numpy / scipy / scikit-learn` imports | Major-version ceilings (`numpy<3`, `scipy<2`, `scikit-learn<2`) so a future major bump can't silently change behaviour. Dependabot proposes dependency and GitHub Actions updates monthly, and every workflow action is pinned to a full commit SHA. | C-extension supply-chain compromise of these packages: they include compiled binaries; pin transitive deps in your production lockfile. |
 
 ## What this library is *not*
 

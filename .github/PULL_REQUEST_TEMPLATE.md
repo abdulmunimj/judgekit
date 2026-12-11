@@ -1,9 +1,9 @@
 <!--
 Thanks for the PR. Before submitting, run locally and make sure all pass:
 
-    pytest --cov=src/judgekit --cov-fail-under=85
-    ruff check src tests
-    ruff format --check src tests
+    python -m pytest --cov=judgekit --cov-fail-under=85
+    ruff check .
+    ruff format --check .
     mypy --strict src/judgekit
 -->
 
@@ -20,7 +20,7 @@ Thanks for the PR. Before submitting, run locally and make sure all pass:
 - [ ] CI / tooling
 - [ ] Other:
 
-## Statistical primitives only — equivalence check
+## Statistical primitives only: equivalence check
 
 <!-- Delete this section if not adding a new primitive. -->
 

@@ -2,9 +2,9 @@
 
 A judgekit "state" file is a directory containing:
 
-- ``state.json`` — versioned metadata (judgekit version, calibrator class,
+- ``state.json``: versioned metadata (judgekit version, calibrator class,
   drift baseline summary, configuration, fit timestamp).
-- ``calibrator.pkl`` — pickled sklearn / numpy state for the fitted
+- ``calibrator.pkl``: pickled sklearn / numpy state for the fitted
   calibrator. Pickle is used here because sklearn's `IsotonicRegression`
   and `LogisticRegression` don't have a stable JSON serialization;
   `joblib` would be a heavier dep for the same result.
@@ -15,7 +15,7 @@ A judgekit "state" file is a directory containing:
   the reliability diagram. Item texts are not stored.
 
 The judge itself is NOT persisted. Callers re-attach a live judge at
-load time; this is by design — most judges are LLM API clients with
+load time; this is by design: most judges are LLM API clients with
 secrets and connection state we shouldn't try to serialize.
 
 A judgekit state file with major-version newer than the running judgekit
@@ -23,7 +23,7 @@ is refused. Minor-version newer is allowed but warnings can be added.
 
 Security
 --------
-Plain ``pickle.load`` is a known arbitrary-code-execution surface — any
+Plain ``pickle.load`` is a known arbitrary-code-execution surface: any
 pickle stream can call any callable on import. judgekit ships a
 :class:`RestrictedUnpickler` that only allows classes coming from
 ``judgekit``, ``sklearn``, ``scipy``, ``numpy``, and a small allow-list
@@ -189,7 +189,7 @@ class StateMetadata:
     The fields from format ``1.1`` onwards (``drift_thresholds``,
     ``calibrator_params``, ``harness_class``, ``score_range``,
     ``drift_bins``, ``schema_extras``) default sensibly when reading an
-    older 1.0 state — no migration step required.
+    older 1.0 state, no migration step required.
     """
 
     format_version: str
@@ -225,7 +225,7 @@ def _atomic_write_text(path: Path, content: str) -> None:
 def _extract_calibrator_params(calibrator: Calibrator) -> dict[str, Any]:
     """Pull JSON-safe hyperparameters off a fitted calibrator.
 
-    These are *informational* — they let `state.json` describe the
+    These are *informational*: they let `state.json` describe the
     calibrator without unpickling. The pickle is still the source of
     truth on load.
     """
@@ -342,7 +342,7 @@ def load_harness(
 ) -> JudgeHarness:
     """Restore a fitted `JudgeHarness` from disk and reattach a live judge.
 
-    The `judge` argument is NOT validated against the original — we don't
+    The `judge` argument is NOT validated against the original; we don't
     persist judge identity. Caller is responsible for re-attaching the
     right judge. If you want to detect drift between the original judge
     and the new one, run `harness.evaluate(...)` on a held-out set and
@@ -427,7 +427,7 @@ def _check_format_version(version: str) -> None:
     try:
         on_disk_major = int(version.split(".")[0])
     except ValueError as e:
-        raise StateFormatError(f"unparseable format_version {version!r}") from e
+        raise StateFormatError(f"unparsable format_version {version!r}") from e
     current_major = int(STATE_FORMAT_VERSION.split(".")[0])
     if on_disk_major != current_major:
         raise StateFormatError(

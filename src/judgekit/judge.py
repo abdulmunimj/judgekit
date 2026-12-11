@@ -11,7 +11,7 @@ class JudgeOutput:
     """A single judge verdict on one input.
 
     `score` is a continuous raw judge output in [0.0, 1.0]. We deliberately
-    don't model categorical labels here — if your judge is categorical, map
+    don't model categorical labels here. If your judge is categorical, map
     to probability of the positive class before passing it in. Calibration
     only makes sense on a continuous score.
     """
@@ -28,7 +28,7 @@ class Judge(Protocol):
       - an LLM call wrapped in a function
       - a fine-tuned classifier
       - a heuristic rubric
-      - a human (sync API only — async humans need a queue)
+      - a human (sync API only, async humans need a queue)
 
     What matters is that you can call it many times and get comparable scores.
     """

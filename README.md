@@ -1,5 +1,10 @@
 # judgekit
 
+[![CI](https://github.com/abdulmunimjemal/judgekit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdulmunimjemal/judgekit/actions/workflows/ci.yml)
+[![Python 3.10 to 3.14](https://img.shields.io/badge/python-3.10%20to%203.14-blue)](pyproject.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 > Calibrate, monitor, and refuse to ship miscalibrated LLM judges.
 
 LLM-as-judge has become the default eval method, but raw judge scores are uncalibrated proxies. They drift across judge-model versions, prompt-mix changes, and time, and most teams find out *after* a release moves the headline metric outside its previous confidence interval.
@@ -22,7 +27,7 @@ judgekit is not on PyPI yet. The PyPI project called `judgekit` is an unrelated 
 pip install "judgekit @ git+https://github.com/abdulmunimjemal/judgekit.git"
 ```
 
-Python 3.10+. Dependencies: `numpy`, `scipy`, `scikit-learn`.
+Python 3.10 to 3.14. Dependencies: `numpy`, `scipy`, `scikit-learn`.
 
 Optional extras:
 

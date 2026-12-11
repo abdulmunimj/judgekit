@@ -1,8 +1,8 @@
-"""JudgeHarness — the only object most users need to touch.
+"""JudgeHarness: the only object most users need to touch.
 
 Ties a Judge, a CalibrationSet, a Calibrator, and a DriftMonitor together
 into a single ``.evaluate(items)`` call that returns calibrated scores
-with confidence intervals — or raises ``CalibrationStaleError`` when the
+with confidence intervals, or raises ``CalibrationStaleError`` when the
 score distribution has drifted past the configured threshold.
 
 The "refuse to ship" stance is deliberate. If you want a warning-only mode,
@@ -68,7 +68,7 @@ class EvalResult:
     def __post_init__(self) -> None:
         self.n = int(self.calibrated_scores.size)
 
-    def __repr__(self) -> str:  # pragma: no cover — repr only
+    def __repr__(self) -> str:  # pragma: no cover, repr only
         lo, hi = self.confidence_interval
         return (
             f"EvalResult(n={self.n}, mean={self.point_estimate:.4f}, "
@@ -193,7 +193,7 @@ class JudgeHarness:
         one used at fit time; if it doesn't, the first ``evaluate()`` call
         will raise ``CalibrationStaleError`` (which is the right answer).
 
-        ``allow_unsafe_pickle`` defaults to False — the calibrator pickle is
+        ``allow_unsafe_pickle`` defaults to False: the calibrator pickle is
         loaded through a restricted unpickler that only accepts judgekit /
         sklearn / scipy / numpy / safe-builtins. Set to True only when
         loading a file from a fully trusted source. See ``SECURITY.md``.

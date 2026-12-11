@@ -120,7 +120,7 @@ def wasserstein(reference: np.ndarray, sample: np.ndarray) -> float:
     """1-Wasserstein (earth-mover) distance.
 
     Wraps ``scipy.stats.wasserstein_distance``. Interpretable as the
-    "area between the two CDFs" — i.e. the minimum amount of probability
+    "area between the two CDFs", i.e. the minimum amount of probability
     mass you'd need to move to turn one distribution into the other.
     """
     reference = np.asarray(reference, dtype=float)

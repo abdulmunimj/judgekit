@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [{ name = "Abdulmunim Jemal", email = "abdulmunimjemal@gmail.com" }]
+authors = [{ name = "Abdulmunim Jundurahman", email = "abdulmunimjemal@gmail.com" }]
 keywords = ["llm", "evals", "judge", "calibration", "drift", "ai-engineering"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -114,7 +114,6 @@ exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ =
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
 
 [tool.ruff.format]
 # Keep README / docs code snippets as written.
@@ -125,6 +124,9 @@ select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
 # RUF002 flags Greek letters and unicode math symbols as ambiguous; we use
 # them intentionally in math-heavy docstrings (κ, α, σ, μ, ∞, …).
 ignore = ["E501", "RUF002"]
+
+[tool.codespell]
+ignore-words-list = "nd"
 
 [tool.mypy]
 python_version = "3.10"
