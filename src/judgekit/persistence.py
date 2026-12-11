@@ -8,8 +8,11 @@ A judgekit "state" file is a directory containing:
   calibrator. Pickle is used here because sklearn's `IsotonicRegression`
   and `LogisticRegression` don't have a stable JSON serialization;
   `joblib` would be a heavier dep for the same result.
-- ``drift_reference.npy`` — the raw reference scores the drift monitor
+- ``drift_reference.npy``: the raw reference scores the drift monitor
   was built from. Plain numpy binary so reload doesn't need our pickle.
+- ``calibration_labels.npy`` (format 1.1+): the human labels of the
+  calibration set, in the same order, so a loaded harness can still draw
+  the reliability diagram. Item texts are not stored.
 
 The judge itself is NOT persisted. Callers re-attach a live judge at
 load time; this is by design — most judges are LLM API clients with
@@ -61,8 +64,9 @@ if TYPE_CHECKING:
 # Bump the MAJOR component when the on-disk format changes incompatibly.
 # MINOR component: added optional fields that older loaders should ignore.
 #
-# 1.1 — added `drift_thresholds`, `calibrator_params`, `harness_class`,
-#       `score_range`, `drift_bins`, `schema_extras`. Loaders for 1.0 read
+# 1.1: added `drift_thresholds`, `calibrator_params`, `harness_class`,
+#      `score_range`, `drift_bins`, `schema_extras`, and the optional
+#      `calibration_labels.npy` file. Loaders for 1.0 read
 #       these as missing-defaults; they don't break compatibility.
 STATE_FORMAT_VERSION = "1.1"
 
@@ -198,7 +202,7 @@ class StateMetadata:
     drift_method: str
     fitted_at: str
     n_calibration_anchors: int
-    # Added in format 1.1 — optional on read; always present on write.
+    # Added in format 1.1: optional on read; always present on write.
     drift_thresholds: dict[str, float] = field(default_factory=dict)
     calibrator_params: dict[str, Any] = field(default_factory=dict)
     harness_class: str = "JudgeHarness"
@@ -296,6 +300,10 @@ def save_harness(harness: JudgeHarness, path: str | Path) -> None:
 
     # Reference scores -> numpy binary so reload is library-only.
     np.save(target / "drift_reference.npy", harness._calibration_raw)
+    np.save(
+        target / "calibration_labels.npy",
+        np.asarray(harness.calibration_set.labels(), dtype=float),
+    )
 
 
 def load_metadata(path: str | Path) -> StateMetadata:
@@ -369,16 +377,23 @@ def load_harness(
 
     drift_method: DriftMethod = metadata.drift_method  # type: ignore[assignment]
 
-    # The harness needs a calibration_set; we don't persist items+labels,
-    # so we reconstruct a placeholder with the right anchor count. The
-    # calibrator state itself carries everything needed for predict().
-    placeholder_examples = []
-    # Calibration set must be non-empty AND >= 10 to satisfy harness invariants.
-    n = max(10, metadata.n_calibration_anchors)
+    # The harness needs a calibration_set. Item texts are not persisted, so
+    # items are placeholders. Labels are restored from
+    # calibration_labels.npy when present (format 1.1+); older states get
+    # neutral placeholder labels and the report omits the reliability
+    # diagram instead of plotting them.
     from judgekit.judge import LabeledExample
 
-    for i in range(n):
-        placeholder_examples.append(LabeledExample(item=f"_loaded_{i}", label=0.5))
+    labels_path = source / "calibration_labels.npy"
+    labels_known = labels_path.is_file()
+    if labels_known:
+        labels = np.asarray(np.load(labels_path), dtype=float).ravel()
+    else:
+        # Calibration set must be non-empty AND >= 10 to satisfy harness invariants.
+        labels = np.full(max(10, metadata.n_calibration_anchors), 0.5)
+    placeholder_examples = [
+        LabeledExample(item=f"_loaded_{i}", label=float(label)) for i, label in enumerate(labels)
+    ]
 
     harness = JudgeHarness(
         judge=judge,
@@ -400,6 +415,7 @@ def load_harness(
         wasserstein_threshold=float(thresholds.get("wasserstein_threshold", 0.10)),
     )
     harness._calibration_raw = reference
+    harness._calibration_labels_known = labels_known
     harness._fitted = True
     return harness
 

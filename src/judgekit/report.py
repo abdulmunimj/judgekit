@@ -74,7 +74,10 @@ _TEMPLATE = """<!doctype html>
 </div>
 
 <h2>Reliability diagram</h2>
-<div class="plot">{{ reliability_html }}</div>
+{% if reliability_html %}<div class="plot">{{ reliability_html }}</div>
+{% else %}<p class="meta">Reliability diagram unavailable: this harness was loaded from a
+state saved without calibration labels. Re-fit and save with this judgekit version to include it.</p>
+{% endif %}
 
 <h2>Score distributions: reference vs. current</h2>
 <div class="plot">{{ distribution_html }}</div>
@@ -286,10 +289,14 @@ def _render_html(harness: JudgeHarness, result: EvalResult | None, title: str) -
         generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
     )
 
-    # Inline plotly.js exactly once via the first figure's to_html call;
-    # subsequent figures reference the already-loaded library.
-    reliability_html = to_html(reliability_fig, include_plotlyjs="inline", full_html=False)
-    distribution_html = to_html(distribution_fig, include_plotlyjs=False, full_html=False)
+    # Inline plotly.js exactly once, in whichever figure comes first.
+    labels_known = getattr(harness, "_calibration_labels_known", True)
+    if labels_known:
+        reliability_html = to_html(reliability_fig, include_plotlyjs="inline", full_html=False)
+        distribution_html = to_html(distribution_fig, include_plotlyjs=False, full_html=False)
+    else:
+        reliability_html = ""
+        distribution_html = to_html(distribution_fig, include_plotlyjs="inline", full_html=False)
     psi_gauge_html = to_html(psi_gauge, include_plotlyjs=False, full_html=False)
 
     # Autoescape every interpolation in the template. We then mark the
@@ -304,7 +311,7 @@ def _render_html(harness: JudgeHarness, result: EvalResult | None, title: str) -
     template = env.from_string(_TEMPLATE)
     return template.render(
         plotly_script="",
-        reliability_html=Markup(reliability_html),
+        reliability_html=Markup(reliability_html) if reliability_html else "",
         distribution_html=Markup(distribution_html),
         psi_gauge_html=Markup(psi_gauge_html),
         **ctx.__dict__,

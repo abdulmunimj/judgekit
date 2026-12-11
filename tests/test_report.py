@@ -158,3 +158,29 @@ def test_report_extra_missing_raises_friendly_error(
     out = tmp_path / "report.html"
     with pytest.raises(ImportError, match=r"\[report\] extra"):
         harness.report(out)
+
+
+# ---------- reports rendered from a saved state ----------
+
+
+def test_loaded_harness_keeps_calibration_labels(tmp_path: Path) -> None:
+    # The reliability diagram plots observed label means per score bin. A
+    # loaded harness used placeholder labels of 0.5, so `judgekit report`
+    # on a saved state drew a flat, fictitious reliability curve.
+    harness = _make_fitted_harness()
+    harness.save(tmp_path / "state")
+    loaded = JudgeHarness.load(tmp_path / "state", judge=_SeededJudge())
+    np.testing.assert_array_equal(loaded.calibration_set.labels(), harness.calibration_set.labels())
+
+
+def test_report_from_state_without_labels_omits_reliability_diagram(tmp_path: Path) -> None:
+    # States saved before labels were persisted cannot draw the diagram; the
+    # report must say so rather than plot placeholder labels.
+    harness = _make_fitted_harness()
+    harness.save(tmp_path / "state")
+    (tmp_path / "state" / "calibration_labels.npy").unlink()
+    loaded = JudgeHarness.load(tmp_path / "state", judge=_SeededJudge())
+    content = loaded.report(tmp_path / "r.html").read_text()
+    assert "Reliability diagram unavailable" in content
+    with_labels = harness.report(tmp_path / "full.html").read_text()
+    assert "Reliability diagram unavailable" not in with_labels
