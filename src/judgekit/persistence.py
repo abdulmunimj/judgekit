@@ -67,17 +67,30 @@ if TYPE_CHECKING:
 STATE_FORMAT_VERSION = "1.1"
 
 
-# Allow-list for the restricted unpickler. We accept classes whose fully
-# qualified module name starts with any of these prefixes, plus a small
-# set of explicit (module, name) pairs from `builtins` / `collections`.
-# Everything else is refused.
-_ALLOWED_MODULE_PREFIXES: tuple[str, ...] = (
-    "judgekit.",
-    "sklearn.",
-    "scipy.",
-    "numpy.",
-    "numpy",  # bare "numpy" (e.g. numpy.ndarray's __module__ in some versions)
-    "joblib.",
+# Allow-list for the restricted unpickler. A pickle stream can name any
+# global and then call it, so allowing whole packages is not enough:
+# ``numpy.load(path, None, True)`` or sklearn's test helpers that run a
+# Python script are ordinary functions inside allowed packages. We therefore
+# accept, from the packages below, only *classes* (the things a fitted
+# calibrator is made of), plus an explicit list of the few numpy functions
+# that array and scalar pickles need. ``numpy.memmap`` is refused because
+# constructing one can create or truncate a file.
+_ALLOWED_PACKAGES: tuple[str, ...] = ("judgekit", "sklearn", "scipy", "numpy", "joblib")
+
+_ALLOWED_FUNCTIONS: frozenset[tuple[str, str]] = frozenset(
+    {
+        # ndarray / scalar reconstruction (numpy 1.x and 2.x module paths).
+        ("numpy.core.multiarray", "_reconstruct"),
+        ("numpy._core.multiarray", "_reconstruct"),
+        ("numpy.core.multiarray", "scalar"),
+        ("numpy._core.multiarray", "scalar"),
+        ("numpy.core.numeric", "_frombuffer"),
+        ("numpy._core.numeric", "_frombuffer"),
+        # Random state objects that some estimators keep.
+        ("numpy.random._pickle", "__randomstate_ctor"),
+        ("numpy.random._pickle", "__generator_ctor"),
+        ("numpy.random._pickle", "__bit_generator_ctor"),
+    }
 )
 
 _ALLOWED_BUILTINS: frozenset[tuple[str, str]] = frozenset(
@@ -110,32 +123,39 @@ _ALLOWED_BUILTINS: frozenset[tuple[str, str]] = frozenset(
 )
 
 
+def _in_allowed_package(module: str) -> bool:
+    return any(module == pkg or module.startswith(pkg + ".") for pkg in _ALLOWED_PACKAGES)
+
+
 class RestrictedUnpickler(pickle.Unpickler):
-    """A :mod:`pickle` Unpickler that refuses classes outside the allow-list.
+    """A :mod:`pickle` Unpickler that refuses globals outside the allow-list.
 
     Pickle streams can reference *any* callable, including ``os.system``
     and other gadget primitives. This subclass overrides
-    :meth:`pickle.Unpickler.find_class` and accepts a class reference
-    only if its module starts with one of :data:`_ALLOWED_MODULE_PREFIXES`
-    OR the ``(module, name)`` pair is in :data:`_ALLOWED_BUILTINS`.
+    :meth:`pickle.Unpickler.find_class` and accepts a reference only if
+    it is a safe builtin, one of a few numpy reconstruction functions, or
+    a *class* (not a function) defined in judgekit, sklearn, scipy, numpy
+    or joblib. ``numpy.memmap`` is refused.
 
     Anything else raises :class:`StateFormatError` with a message that
     names the offending reference, so a calling user can see exactly
-    what was rejected.
+    what was rejected. This narrows the attack surface; it is not a
+    sandbox (see ``SECURITY.md``).
     """
 
     def find_class(self, module: str, name: str) -> Any:
-        if (module, name) in _ALLOWED_BUILTINS:
+        if (module, name) in _ALLOWED_BUILTINS or (module, name) in _ALLOWED_FUNCTIONS:
             return super().find_class(module, name)
-        for prefix in _ALLOWED_MODULE_PREFIXES:
-            if module == prefix.rstrip(".") or module.startswith(prefix):
-                return super().find_class(module, name)
+        if _in_allowed_package(module):
+            obj = super().find_class(module, name)
+            if isinstance(obj, type) and not issubclass(obj, np.memmap):
+                return obj
         raise StateFormatError(
             f"RestrictedUnpickler refused to load {module}.{name}. "
-            "Only judgekit / sklearn / scipy / numpy / joblib / "
-            "safe-builtins are allowed in calibrator.pkl. If you trust "
-            "this file and need to load it anyway, pass "
-            "allow_unsafe_pickle=True to load_harness()."
+            "Only classes from judgekit / sklearn / scipy / numpy / joblib, "
+            "numpy's array reconstruction helpers and safe builtins are "
+            "allowed in calibrator.pkl. If you trust this file and need to "
+            "load it anyway, pass allow_unsafe_pickle=True to load_harness()."
         )
 
 
