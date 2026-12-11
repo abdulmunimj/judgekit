@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pytest
 
@@ -259,3 +261,101 @@ def test_select_calibrator_picks_by_anchor_count() -> None:
     assert isinstance(select_calibrator(199), BetaCalibrator)
     assert isinstance(select_calibrator(200), IsotonicCalibrator)
     assert isinstance(select_calibrator(1000), IsotonicCalibrator)
+
+
+# ---------- Platt / Beta regressions ----------
+
+
+def _sharp_sigmoid_data(n: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    x = rng.uniform(0, 1, size=n)
+    y = (rng.uniform(0, 1, size=n) < 1.0 / (1.0 + np.exp(-(12 * x - 6)))).astype(float)
+    return x, y
+
+
+@pytest.mark.parametrize(("n", "seed"), [(30, 1), (100, 2), (1000, 3)])
+def test_platt_matches_sklearn_sigmoid_calibration(n: int, seed: int) -> None:
+    # Reference: Platt (1999) as implemented by scikit-learn's
+    # CalibratedClassifierCV(method="sigmoid"), i.e. the MLE of
+    # P(y=1|s) = 1 / (1 + exp(A*s + B)) with Platt's smoothed targets.
+    # judgekit used sklearn LogisticRegression with its default L2 penalty
+    # (C=1), which shrank the slope: on 30 anchors it predicted 0.67 at
+    # s=0.95 where the reference gives 0.97.
+    calibration = pytest.importorskip("sklearn.calibration")
+    reference = getattr(calibration, "_sigmoid_calibration", None)
+    if reference is None:
+        pytest.skip("sklearn.calibration._sigmoid_calibration not available")
+    x, y = _sharp_sigmoid_data(n, seed)
+    a, b = reference(x, y)
+    grid = np.linspace(0, 1, 21)
+    expected = 1.0 / (1.0 + np.exp(a * grid + b))
+    got = PlattCalibrator().fit(x, y).predict(grid)
+    np.testing.assert_allclose(got, expected, atol=1e-5)
+
+
+def test_platt_is_not_shrunk_on_small_anchor_sets() -> None:
+    x, y = _sharp_sigmoid_data(30, 1)
+    cal = PlattCalibrator().fit(x, y)
+    assert cal.predict(np.array([0.95]))[0] > 0.9
+    assert cal.predict(np.array([0.05]))[0] < 0.1
+
+
+def test_platt_loads_legacy_sklearn_state() -> None:
+    # Pickles written by 1.0.0rc1 hold a fitted sklearn LogisticRegression in
+    # `_model`. They must keep predicting exactly what they predicted then.
+    import pickle
+
+    from sklearn.linear_model import LogisticRegression
+
+    x, y = _sharp_sigmoid_data(200, 4)
+    legacy_model = LogisticRegression().fit(x.reshape(-1, 1), y.astype(int))
+    legacy = PlattCalibrator.__new__(PlattCalibrator)
+    legacy.__dict__.update({"_model": legacy_model, "fitted": True})
+    restored = pickle.loads(pickle.dumps(legacy))
+    grid = np.linspace(0, 1, 11)
+    np.testing.assert_allclose(
+        restored.predict(grid), legacy_model.predict_proba(grid.reshape(-1, 1))[:, 1], atol=1e-12
+    )
+
+
+def test_beta_is_monotone_when_the_unconstrained_fit_is_not() -> None:
+    # Kull et al. (2017) constrain b, c >= 0 so the map is monotone; their
+    # reference implementation refits without the offending feature. On this
+    # bump-shaped data the unconstrained fit has c < 0 and the calibrated
+    # probability falls as the raw score rises above 0.5.
+    rng = np.random.default_rng(0)
+    x = rng.uniform(0, 1, size=150)
+    y = ((x > 0.2) & (x < 0.8)).astype(float)
+    y = np.where(rng.uniform(size=150) < 0.1, 1 - y, y)
+    cal = BetaCalibrator().fit(x, y)
+    p = cal.predict(np.linspace(0.001, 0.999, 500))
+    assert np.all(np.diff(p) >= -1e-12)
+    assert cal.b >= 0 and cal.c >= 0
+
+
+def test_beta_matches_logistic_regression_on_log_features() -> None:
+    # Reference: Kull et al. (2017) fit beta calibration as a logistic
+    # regression on [log s, -log(1 - s)]; with b, c > 0 no constraint binds.
+    from sklearn.linear_model import LogisticRegression
+
+    rng = np.random.default_rng(5)
+    s = rng.beta(2, 2, size=400)
+    y = (rng.uniform(size=400) < s**1.5).astype(int)
+    feats = np.column_stack([np.log(s), -np.log(1 - s)])
+    params = inspect.signature(LogisticRegression).parameters
+    kwargs = {"alpha": 1e-6} if "alpha" in params else {"C": 1e6}
+    ref = LogisticRegression(**kwargs, tol=1e-10, max_iter=10_000).fit(feats, y)
+    grid = np.linspace(0.01, 0.99, 25)
+    ref_p = ref.predict_proba(np.column_stack([np.log(grid), -np.log(1 - grid)]))[:, 1]
+    cal = BetaCalibrator().fit(s, y.astype(float))
+    np.testing.assert_allclose(cal.predict(grid), ref_p, atol=1e-4)
+
+
+def test_platt_and_beta_construct_without_sklearn_deprecation_warnings() -> None:
+    import warnings
+
+    x, y = _sharp_sigmoid_data(100, 6)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        PlattCalibrator().fit(x, y).predict(x)
+        BetaCalibrator().fit(x, y).predict(x)

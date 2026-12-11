@@ -21,8 +21,9 @@ All inherit the same ``fit`` / ``predict`` interface so the harness can swap
 them transparently. ``select_calibrator(n_anchors)`` picks a sensible default
 based on calibration-set size.
 
-``bootstrap_ci`` is a small helper to compute confidence intervals around
-any aggregate of calibrated scores by resampling the calibration set.
+``bootstrap_ci`` is a small helper to compute percentile-bootstrap
+confidence intervals around any aggregate of the scores you pass it (the
+harness passes calibrated scores of the evaluated items).
 
 Math references:
 - Platt (1999), "Probabilistic outputs for support vector machines"
@@ -39,12 +40,11 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
-from scipy.optimize import minimize_scalar
+from scipy.optimize import minimize, minimize_scalar
 from sklearn.isotonic import IsotonicRegression
-from sklearn.linear_model import LogisticRegression
 
 # Clip raw scores away from exact 0/1 before applying logit so we don't blow
 # up on boundary inputs.
@@ -62,6 +62,43 @@ def _sigmoid(z: np.ndarray) -> np.ndarray:
     return np.asarray(
         np.where(z >= 0, 1.0 / (1.0 + np.exp(-z)), np.exp(z) / (1.0 + np.exp(z))), dtype=float
     )
+
+
+def _fit_logistic(
+    features: np.ndarray, targets: np.ndarray, *, l2: float = 0.0
+) -> tuple[np.ndarray, float]:
+    """Maximum-likelihood logistic regression with (soft) targets in [0, 1].
+
+    Minimises ``sum(log(1 + exp(z)) - t * z) + l2 / 2 * ||w||^2`` with
+    ``z = features @ w + intercept`` by L-BFGS-B. The intercept is never
+    penalised. Implemented here rather than with sklearn's
+    ``LogisticRegression`` because that applies an L2 penalty by default
+    (which shrinks small calibration fits) and its ``C`` argument is being
+    removed in favour of ``alpha``, which older sklearn releases lack.
+    """
+    x = np.asarray(features, dtype=float)
+    t = np.asarray(targets, dtype=float)
+    k = x.shape[1]
+
+    def loss_grad(theta: np.ndarray) -> tuple[float, np.ndarray]:
+        w, b = theta[:k], theta[k]
+        z = x @ w + b
+        loss = float(np.sum(np.logaddexp(0.0, z) - t * z) + 0.5 * l2 * float(w @ w))
+        r = _sigmoid(z) - t
+        grad = np.concatenate([x.T @ r + l2 * w, [r.sum()]])
+        return loss, grad
+
+    prior = float(np.clip(t.mean(), _PROB_EPS, 1.0 - _PROB_EPS))
+    theta0 = np.concatenate([np.zeros(k), [np.log(prior / (1.0 - prior))]])
+    result = minimize(
+        loss_grad,
+        theta0,
+        method="L-BFGS-B",
+        jac=True,
+        options={"gtol": 1e-8, "ftol": 64 * np.finfo(float).eps, "maxiter": 10_000},
+    )
+    theta = np.asarray(result.x, dtype=float)
+    return theta[:k], float(theta[k])
 
 
 class Calibrator(ABC):
@@ -83,39 +120,58 @@ class Calibrator(ABC):
 
 
 class PlattCalibrator(Calibrator):
-    """Single-feature logistic regression. Smooth, parametric, low-variance."""
+    """Platt scaling: ``p = sigmoid(slope * s + intercept)``.
+
+    Fit by maximum likelihood with Platt's smoothed targets
+    (``(N+ + 1) / (N+ + 2)`` for positives, ``1 / (N- + 2)`` for
+    negatives), exactly as in Platt (1999) and scikit-learn's
+    ``CalibratedClassifierCV(method="sigmoid")``. The smoothing keeps the
+    fit finite on perfectly separated anchors without shrinking it the way
+    an L2 penalty does. Labels are thresholded at 0.5.
+    """
 
     def __init__(self) -> None:
-        self._model = LogisticRegression(solver="lbfgs")
+        self.slope: float = 0.0
+        self.intercept: float = 0.0
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        # 1.0.0rc1 pickles hold a fitted sklearn LogisticRegression in
+        # `_model`; recover its coefficients so they predict exactly as before.
+        state = dict(state)
+        model = state.pop("_model", None)
+        self.__dict__.update(state)
+        if model is not None and "slope" not in state:
+            fitted = hasattr(model, "coef_")
+            self.slope = float(model.coef_.ravel()[0]) if fitted else 0.0
+            self.intercept = float(model.intercept_.ravel()[0]) if fitted else 0.0
 
     def fit(self, raw_scores: np.ndarray, labels: np.ndarray) -> PlattCalibrator:
-        raw_scores = np.asarray(raw_scores, dtype=float).reshape(-1, 1)
+        raw_scores = np.asarray(raw_scores, dtype=float)
         labels = np.asarray(labels, dtype=float)
         if raw_scores.shape[0] != labels.shape[0]:
             raise ValueError("raw_scores and labels must have the same length")
         if raw_scores.shape[0] < 2:
             raise ValueError("need at least 2 examples to fit Platt")
-        # LogisticRegression wants integer-ish targets but accepts probabilities
-        # via sample weighting. For simplicity we bucket labels at 0.5 and use
-        # a soft weighting via class_weight balancing; this is the standard
-        # Platt formulation used by libsvm.
-        binary = (labels >= 0.5).astype(int)
-        if len(np.unique(binary)) < 2:
+        positive = labels >= 0.5
+        if positive.all() or not positive.any():
             raise ValueError(
                 "Platt needs both classes (some labels<0.5 and some>=0.5). "
                 "Use IsotonicCalibrator for one-sided calibration sets."
             )
-        self._model.fit(raw_scores, binary)
+        n_pos = float(positive.sum())
+        n_neg = float(positive.size) - n_pos
+        targets = np.where(positive, (n_pos + 1.0) / (n_pos + 2.0), 1.0 / (n_neg + 2.0))
+        coef, intercept = _fit_logistic(raw_scores.reshape(-1, 1), targets)
+        self.slope = float(coef[0])
+        self.intercept = intercept
         self.fitted = True
         return self
 
     def predict(self, raw_scores: np.ndarray) -> np.ndarray:
         if not self.fitted:
             raise RuntimeError("PlattCalibrator must be fit before predict()")
-        raw_scores = np.asarray(raw_scores, dtype=float).reshape(-1, 1)
-        # Probability of the positive class
-        proba: np.ndarray = self._model.predict_proba(raw_scores)
-        return np.asarray(proba[:, 1], dtype=float)
+        raw_scores = np.asarray(raw_scores, dtype=float)
+        return _sigmoid(self.slope * raw_scores + self.intercept)
 
 
 class IsotonicCalibrator(Calibrator):
@@ -195,15 +251,27 @@ class BetaCalibrator(Calibrator):
     where ``a``, ``b``, ``c`` are learned. Strictly more expressive than
     Platt while keeping a parametric form; the right default when your
     calibration set is 50 to 200 anchors.
+
+    As in the paper and its reference implementation (``betacal``), the
+    map is kept monotone by requiring ``b, c >= 0``: if the unconstrained
+    logistic fit gives a negative coefficient, the fit is repeated without
+    that feature. A tiny L2 term (1e-6, the old ``C=1e6``) keeps the fit
+    finite on separable anchors. Labels are thresholded at 0.5.
     """
 
+    _L2 = 1e-6
+
     def __init__(self) -> None:
-        self._model = LogisticRegression(solver="lbfgs", C=1e6)
-        # Coefficients exposed after fit so save/load can round-trip the
-        # parameters without needing the sklearn object.
         self.a: float = 0.0
         self.b: float = 0.0
         self.c: float = 0.0
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        # 1.0.0rc1 pickles also carry the sklearn model; a, b, c were cached
+        # from it, so predictions are unchanged without it.
+        state = dict(state)
+        state.pop("_model", None)
+        self.__dict__.update(state)
 
     @staticmethod
     def _features(raw_scores: np.ndarray) -> np.ndarray:
@@ -219,30 +287,38 @@ class BetaCalibrator(Calibrator):
             raise ValueError("raw_scores and labels must have the same length")
         if raw_scores.shape[0] < 3:
             raise ValueError("need at least 3 examples to fit Beta")
-        binary = (labels >= 0.5).astype(int)
-        if len(np.unique(binary)) < 2:
+        binary = (labels >= 0.5).astype(float)
+        if binary.all() or not binary.any():
             raise ValueError(
                 "Beta needs both classes (some labels<0.5 and some>=0.5). "
                 "Use IsotonicCalibrator or HistogramBinCalibrator for one-sided "
                 "calibration sets."
             )
         features = self._features(raw_scores)
-        self._model.fit(features, binary)
-        # Cache parameters for inspection / persistence.
-        coef = self._model.coef_.ravel()
-        self.b = float(coef[0])
-        self.c = float(coef[1])
-        self.a = float(self._model.intercept_.ravel()[0])
+        coef, intercept = _fit_logistic(features, binary, l2=self._L2)
+        b, c = float(coef[0]), float(coef[1])
+        if b < 0:
+            # Drop log(p): refit on -log(1 - p) only.
+            (c_only,), intercept = _fit_logistic(features[:, 1:], binary, l2=self._L2)
+            b, c = 0.0, float(c_only)
+        elif c < 0:
+            # Drop -log(1 - p): refit on log(p) only.
+            (b_only,), intercept = _fit_logistic(features[:, :1], binary, l2=self._L2)
+            b, c = float(b_only), 0.0
+        # A one-feature refit can still go negative on pathological data;
+        # fall back to the constant (prior) model rather than invert ranks.
+        if b < 0 or c < 0:
+            prior = float(np.clip(binary.mean(), _PROB_EPS, 1.0 - _PROB_EPS))
+            b, c, intercept = 0.0, 0.0, float(np.log(prior / (1.0 - prior)))
+        self.a, self.b, self.c = intercept, b, c
         self.fitted = True
         return self
 
     def predict(self, raw_scores: np.ndarray) -> np.ndarray:
         if not self.fitted:
             raise RuntimeError("BetaCalibrator must be fit before predict()")
-        raw_scores = np.asarray(raw_scores, dtype=float)
-        features = self._features(raw_scores)
-        proba: np.ndarray = self._model.predict_proba(features)
-        return np.asarray(proba[:, 1], dtype=float)
+        features = self._features(np.asarray(raw_scores, dtype=float))
+        return _sigmoid(self.a + self.b * features[:, 0] + self.c * features[:, 1])
 
 
 class HistogramBinCalibrator(Calibrator):
