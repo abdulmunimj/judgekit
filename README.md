@@ -9,6 +9,9 @@
 
 LLM-as-judge has become the default eval method, but raw judge scores are uncalibrated proxies. They drift across judge-model versions, prompt-mix changes, and time, and most teams find out *after* a release moves the headline metric outside its previous confidence interval.
 
+![Terminal demo: JudgeHarness is fit on 300 human-labelled answers, evaluate() returns a calibrated mean of 0.583 with a 95% confidence interval of 0.557 to 0.609; after the judge model is switched to a new version, evaluate() raises CalibrationStaleError because PSI is 0.72, above the 0.25 fail threshold.](https://raw.githubusercontent.com/abdulmunimjemal/judgekit/main/docs/demo/demo.gif)
+<sub>Recorded from [`docs/demo/demo.py`](https://github.com/abdulmunimjemal/judgekit/blob/main/docs/demo/demo.py), a seeded stand-in judge running against the real package. Regenerate with `vhs docs/demo/demo.tape`.</sub>
+
 **judgekit** is a small, opinionated Python library that wraps any judge with three things:
 
 1. **A calibrator** (isotonic by default; Platt, temperature, beta and histogram binning also ship) fit against a small human-labeled anchor set, so the scores you publish are estimated ground-truth probabilities, not raw judge logits.

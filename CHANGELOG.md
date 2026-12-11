@@ -29,6 +29,7 @@ All notable changes to `judgekit` are documented here. Format adapted from [Keep
 
 ### Documentation
 
+- Animated demo at the top of the README: a judge is calibrated, `evaluate()` returns a calibrated score with a confidence interval, then the judge model changes and `evaluate()` refuses with `CalibrationStaleError`. Recorded with vhs from `docs/demo/demo.tape` and the seeded `docs/demo/demo.py`, both committed so the GIF can be regenerated.
 - New end-to-end example, `examples/mt_bench_calibration`: calibrates GPT-4-as-a-judge against the MT-Bench expert votes (`lmsys/mt_bench_human_judgments`, CC-BY-4.0), shows held-out ECE improving after calibration, detects a judge prompt change with `DriftMonitor`, and shows strict-mode `evaluate()` refusing with `CalibrationStaleError`. Data is downloaded by a standard-library script and never committed.
 
 ### Fixed
