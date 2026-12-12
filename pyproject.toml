@@ -71,6 +71,7 @@ Homepage = "https://github.com/abdulmunimjemal/judgekit"
 Source = "https://github.com/abdulmunimjemal/judgekit"
 Issues = "https://github.com/abdulmunimjemal/judgekit/issues"
 Changelog = "https://github.com/abdulmunimjemal/judgekit/blob/main/CHANGELOG.md"
+"Blog post" = "https://www.munim.io/blog/llm-judges-drift/"
 
 [tool.hatch.version]
 path = "src/judgekit/__init__.py"
